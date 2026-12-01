@@ -11,7 +11,8 @@ import { instantiate } from 'cc';
 import { CCharacter } from '../character/character';
 import { Label } from 'cc';
 import { CGlobalData } from '../GlobalData';
-import { ITroop_Produce, Troop_ProduceData } from "../config/Troop_Produce"
+import { Troop_ProduceData } from "../config/Troop_Produce"
+import { SkullTroopConfig } from "../config/SkullTroopConfig";
 
 
 const { ccclass, property } = _decorator;
@@ -87,7 +88,7 @@ export class CBarrackRoom extends CBaseRoom {
     }
 
     refreshCost() {
-        let troopData: ITroop_Produce = Troop_ProduceData[this.nCurTroopId];
+        const troopData = Troop_ProduceData[this.nCurTroopId] || SkullTroopConfig.Troop_Produce[this.nCurTroopId];
         console.log("troopData", troopData);
 
         let nTotalCoin = troopData.Cost_Gold * this.trainingTroopCount;
@@ -115,7 +116,7 @@ export class CBarrackRoom extends CBaseRoom {
 
         this.refreshCost();
 
-        let troopData: ITroop_Produce = Troop_ProduceData[this.nCurTroopId];
+        const troopData = Troop_ProduceData[this.nCurTroopId] || SkullTroopConfig.Troop_Produce[this.nCurTroopId];
         console.log("troopData", troopData);
 
         this.lblTroopLv.string = level.toString();

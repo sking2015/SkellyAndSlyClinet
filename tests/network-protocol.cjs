@@ -33,7 +33,8 @@ async function main() {
     const localStorage = storage();
     let version = 0, coin = 100, failures = 0, businessWrites = 0;
     const processed = new Map(), calls = [], applied = [];
-    const fixture = () => ({ config_version: '2026-11-04.1', resources: { coin } });
+    const configVersion = /CONFIG_VERSION = '([^']+)'/.exec(fs.readFileSync(path.join(root, 'GameConfig.ts'), 'utf8'))[1];
+    const fixture = () => ({ config_version: configVersion, resources: { coin } });
     const load = loader({
         cc: { director: { loadScene() {} } },
         './GlobalData': { CGlobalData: { instance: { loadState: state => applied.push(state.resources.coin) } } },
@@ -147,9 +148,9 @@ async function main() {
         overseer_id: 0, guard_id: 1, soldier_num: 3, archer_num: 0, mage_num: 0 });
     const attributes = { HP: 10, MP: 11, ATK: 12, DEF: 13, INT: 14, MDF: 15, SPD: 16, LCA: 17 };
     const state = {
-        player_level: 5, config_version: '2026-11-04.1',
+        player_level: 5, config_version: configVersion,
         resources: { coin: 1, wood: 2, metal: 3, crystal: 4, food: 5, soul: 6 },
-        rooms: [room(1, 2), room(0, 1)], monsters: [{ monster_id: 1, level: 4 }],
+        rooms: [room(1, 2), room(0, 1)], monsters: [{ monster_id: 1, level: 4, exp: 123 }, { monster_id: 100, level: 8, exp: 456 }],
         troops: { soldier: { level: 2, capacity: 20, available: 7 },
             archer: { level: 1, capacity: 20, available: 2 }, mage: { level: 1, capacity: 20, available: 1 } },
         items: [{ item_id: 1001, count: 2 }],
@@ -162,16 +163,21 @@ async function main() {
     assert.equal(global.nSoldierLeft, 7); assert.equal(global.getSoldierCanTrainNum(), 7);
     assert.equal(global.getRoomDataByIndex(0).level, 1, 'wire array order is not an index');
     assert.equal(global.getMonsterLevel(1), 4); assert.equal(global.getMonsterLevel(2), 0);
+    assert.equal(global.getMonsterExp(1), 123); assert.equal(global.getMonsterLevel(100), 8);
+    assert.equal(global.getMonsterExp(100), 456);
     assert.equal(global.mgrItem.getItem(1001).itemNum, 2);
     assert.equal(global.mgrItem.getItem(1002).itemNum, 0, 'absent inventory cannot retain debug quantities');
-    assert.equal(global.dataFeed.HP, 10); assert.equal(global.dataFeed.mutPoints, 9);
+    const { MonstersData } = stateLoad('config/Monsters.ts');
+    assert.equal(global.dataFeed.HP, MonstersData[100].HP + MonstersData[100].HPup * 8);
+    assert.equal(global.dataFeed.mutPoints, 9);
     assert.equal(global.playerLevel, 5); assert.equal(global.nCurStageId, 3);
     assert.equal(global.nCurDemonKingCharId, 100, 'king model comes from the server feed snapshot');
-    global.loadState({ ...state, feed: { ...state.feed, model_id: 1 } });
-    assert.equal(global.nCurDemonKingCharId, 1);
-    global.loadState({ ...state, feed: { ...state.feed, model_id: 2 } });
-    assert.equal(global.nCurDemonKingCharId, 2);
-    assert.equal(global.dataFeed.model_id, 2);
+    global.loadState({ ...state, monsters: [state.monsters[0], { ...state.monsters[1], monster_id: 101 }],
+        feed: { ...state.feed, model_id: 101, mutation_level: 1 } });
+    assert.equal(global.nCurDemonKingCharId, 101);
+    assert.equal(global.getMonsterLevel(101), 8);
+    assert.equal(global.getMonsterExp(101), 456);
+    assert.equal(global.dataFeed.HP, MonstersData[101].HP + MonstersData[101].HPup * 8);
     assert.equal(global.getRoomGuardIdByIndex(0), 1, 'server guard assignments must not be migrated locally');
     console.log('PASS: complete authoritative save, unordered room IDs, inventory replacement, deployed troop capacity');
 

@@ -25,21 +25,25 @@ export class CFeedData extends CBattleData {
 
 
 
+    private characterLevel = 1;
+
     constructor() {
         super();
+        this.syncAttributes(this.characterLevel);
+    }
+
+    public syncAttributes(level: number) {
+        this.characterLevel = level;
         const config = MonstersData[this.model_id];
-        for (const attribute of FEED_ATTRIBUTES) this[attribute] = config[attribute];
+        for (const attribute of FEED_ATTRIBUTES) {
+            this[attribute] = config[attribute] + config[`${attribute}up`] * level;
+        }
         this.MaxHP = this.HP;
         this.MaxMP = this.MP;
     }
 
     public get stageCfg() {
         return MutStageCfgData[this.mutLevel];
-    }
-
-    public getAttributeCap(attribute: FeedAttribute): number {
-        const stage = this.stageCfg;
-        return attribute === 'HP' ? stage.hp_cap : attribute === 'MP' ? stage.mp_cap : stage.stat_cap;
     }
 
     public getMutationType(): eMutationType {
@@ -71,41 +75,22 @@ export class CFeedData extends CBattleData {
         this.mutLevel++;
         this.mutType = config.mut_type;
         this.model_id = config.model_id;
+        const before = FEED_ATTRIBUTES.map(attribute => this[attribute]);
+        this.syncAttributes(this.characterLevel);
         const changes = {} as Record<FeedAttribute, number>;
-        for (const attribute of FEED_ATTRIBUTES) {
-            const before = this[attribute];
-            const bonus = config[`bonus_${attribute.toLowerCase()}` as keyof typeof config] as number;
-            this[attribute] = Math.max(1, Math.min(this.getAttributeCap(attribute), before + bonus));
-            changes[attribute] = this[attribute] - before;
-        }
-        this.MaxHP = this.HP;
-        this.MaxMP = this.MP;
+        FEED_ATTRIBUTES.forEach((attribute, i) => changes[attribute] = this[attribute] - before[i]);
         return changes;
     }
 
-    // 返回截断后的实际变化量，供界面播放反馈；失败时不消耗道具。
-    public feed(item: CItem): Record<FeedAttribute, number> | null {
+    public feed(item: CItem): boolean {
         const config = item?.feedCfg;
-        if (!config || item.itemNum < 1 || !this.stageCfg) return null;
-        const changes = {} as Record<FeedAttribute, number>;
-        for (const attribute of FEED_ATTRIBUTES) {
-            const before = this[attribute];
-            const base = config[`add_${attribute.toLowerCase()}` as keyof typeof config] as number;
-            // 在配置值的 50%～150% 区间内等概率抽取整数，负值保持减益方向。
-            const min = Math.ceil(Math.min(base * 0.5, base * 1.5));
-            const max = Math.floor(Math.max(base * 0.5, base * 1.5));
-            const addition = min + Math.floor(Math.random() * (max - min + 1));
-            this[attribute] = Math.max(1, Math.min(this.getAttributeCap(attribute), before + addition));
-            changes[attribute] = this[attribute] - before;
-        }
-        this.MaxHP = this.HP;
-        this.MaxMP = this.MP;
+        if (!config || item.itemNum < 1 || !this.stageCfg) return false;
         this.nBeastPoint += config.gene_beast;
         this.nAbyssPoint += config.gene_abyss;
         this.nLegionPoint += config.gene_legion;
         this.nFleshPoint += config.gene_flesh;
         this.mutPoints += config.mut_points;
         item.itemNum--;
-        return changes;
+        return true;
     }
 }

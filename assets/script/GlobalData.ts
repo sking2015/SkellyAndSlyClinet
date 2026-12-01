@@ -63,6 +63,8 @@ export class CRoomData {
 //全局数据类，用来保存从服务器下发的数据
 export class CGlobalData {
     private mapMonsters: Map<eCCharacterID, CCharData> = new Map();
+    private monsterExp = new Map<eCCharacterID, number>();
+    private demonKingLevel = 1;
     private listRooms: CRoomData[] = [];
 
     private nUnlockRoomNum: number = 0; // 已经解锁的房间数量
@@ -165,7 +167,7 @@ export class CGlobalData {
     //取得魔物等级
     getMonsterLevel(eID: eCCharacterID): number {
         if (eID === this.nCurDemonKingCharId) {
-            return Math.max(1, this.mapMonsters.get(eID)?.Level || 0);
+            return this.demonKingLevel;
         }
         const monData: CCharData = this.mapMonsters.get(eID);
         if (monData) {
@@ -177,10 +179,26 @@ export class CGlobalData {
 
     //设置魔物等级
     setMonsterLevel(eID: eCCharacterID, level: number) {
+        if (eID === this.nCurDemonKingCharId) {
+            this.demonKingLevel = Math.max(1, level);
+            this.dataFeed.syncAttributes(this.demonKingLevel);
+            return;
+        }
         const monData: CCharData = this.mapMonsters.get(eID);
         if (monData) {
             monData.Level = level;
+            monData.calculateData();
         }
+    }
+
+    getMonsterExp(id: eCCharacterID): number {
+        const key = id === this.nCurDemonKingCharId ? eCCharacterID.eciSkellyBase : id;
+        return this.monsterExp.get(key) || 0;
+    }
+
+    setMonsterExp(id: eCCharacterID, exp: number) {
+        const key = id === this.nCurDemonKingCharId ? eCCharacterID.eciSkellyBase : id;
+        this.monsterExp.set(key, exp);
     }
 
     loadSimRoomsData(index: number, roomType: eRoomType, level: number = 0, overseerId: eCCharacterID = eCCharacterID.eciNone, guardId: eCCharacterID = eCCharacterID.eciNone, storage: number = 0) {
@@ -219,8 +237,9 @@ export class CGlobalData {
         this.mgrItem.createItem(1002, 30);
         this.mgrItem.createItem(1003, 30);
         this.mgrItem.createItem(1004, 30);
-        this.mgrItem.createItem(8001, 30);
-        this.mgrItem.createItem(8002, 30);
+        this.mgrItem.createItem(1901, 30);
+        this.mgrItem.createItem(1902, 30);
+        for (let id = 2001; id <= 2005; id++) this.mgrItem.createItem(id, 30);
     }
 
     foreachRooms(callback: Function) {
@@ -462,9 +481,23 @@ export class CGlobalData {
         this.listRooms = [];
         data.rooms.forEach(room => this.listRooms[room.index] = new CRoomData(room));
         this.nUnlockRoomNum = data.rooms.filter(room => room.level > 0).length;
-        this.mapMonsters.forEach(monster => { monster.Level = 0; });
-        data.monsters.forEach(monster => this.setMonsterLevel(monster.monster_id, monster.level));
-        this.mapMonsters.forEach(monster => monster.calculateData());
+        const f = data.feed;
+        // 联网快照整体覆盖，房间任职和当前形态都以服务器为准。
+        this.demonKingCharId = f.model_id;
+        this.demonKingLevel = 1;
+        this.monsterExp.clear();
+        this.mapMonsters.forEach((_, id) => this.setMonsterLevel(id, 0));
+        Object.assign(this.dataFeed, {
+            model_id: f.model_id,
+            mutLevel: f.mutation_level, mutType: f.mutation_type, mutPoints: f.mutation_points,
+            nBeastPoint: f.beast_points, nAbyssPoint: f.abyss_points,
+            nLegionPoint: f.legion_points, nFleshPoint: f.flesh_points,
+        });
+        this.dataFeed.syncAttributes(1);
+        data.monsters.forEach(monster => {
+            this.setMonsterLevel(monster.monster_id, monster.level);
+            this.setMonsterExp(monster.monster_id, monster.exp || 0);
+        });
         for (const [key, prefix] of [['soldier', 'Soldier'], ['archer', 'Archer'], ['mage', 'Mage']]) {
             const troop = data.troops[key];
             this['n' + prefix + 'Level'] = troop.level;
@@ -477,16 +510,6 @@ export class CGlobalData {
             if (existing) existing.itemNum = item.count;
             else this.mgrItem.createItem(item.item_id, item.count);
         });
-        const f = data.feed;
-        Object.assign(this.dataFeed, f.attributes, {
-            model_id: f.model_id,
-            mutLevel: f.mutation_level, mutType: f.mutation_type, mutPoints: f.mutation_points,
-            nBeastPoint: f.beast_points, nAbyssPoint: f.abyss_points,
-            nLegionPoint: f.legion_points, nFleshPoint: f.flesh_points,
-            MaxHP: f.attributes.HP, MaxMP: f.attributes.MP
-        });
-        // 联网快照整体覆盖：房间任职也以服务器为准，不执行本地形态迁移。
-        this.demonKingCharId = f.model_id;
         this.nCurStageId = data.progress.current_stage_id;
         invasionState.notoriety = Math.max(0, Math.min(100, data.progress.notoriety || 0));
     }

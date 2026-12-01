@@ -1,6 +1,6 @@
 import { invasionState } from './InvasionState';
 import { gameStateMgr } from './GameStateMgr';
-import { _decorator, Component, instantiate, Label, Node, Prefab, Sprite } from 'cc';
+import { _decorator, Button, Component, instantiate, Label, Node, Prefab, Sprite } from 'cc';
 import { CUIProperty } from './UIProperty';
 import { CUISkillInfo } from './UISkillInfo';
 import { CUIElement } from './UIElement';
@@ -160,6 +160,9 @@ export class CMonsterDetailPanel extends Component {
         this.lblCostFood.string = formatCompactNumber(this.data.CostFood);
         this.lblCostSoul.string = formatCompactNumber(this.data.CostSoul);
 
+        const reforge = this.node.getChildByName('Refoge')?.getComponent(Button);
+        if (reforge) reforge.interactable = this.nLevel === 0;
+
     }
 
     lastPanel: Node = null;
@@ -189,11 +192,14 @@ export class CMonsterDetailPanel extends Component {
     async doReforge() {
         if (invasionState.locked) return;
         if (this.submitting) return;
+        if (CGlobalData.instance.getMonsterLevel(this.eCharId) > 0) {
+            this.node.dispatchEvent(new CustomEvent(UniEvent.on_pop_tips, true, { tips: '已招募领主可在 Train 升级' }));
+            return;
+        }
         if (gameStateMgr.online) {
             this.submitting = true;
             try {
-                const reply = await gameStateMgr.operation(CGlobalData.instance.getMonsterLevel(this.eCharId) === 0
-                    ? 'monster-recruit' : 'monster-level-up', { monster_id: this.eCharId });
+                const reply = await gameStateMgr.operation('monster-recruit', { monster_id: this.eCharId });
                 if (!reply.ok) return;
                 this.nLevel = CGlobalData.instance.getMonsterLevel(this.eCharId);
             } finally { this.submitting = false; }
@@ -203,10 +209,13 @@ export class CMonsterDetailPanel extends Component {
             invasionState.addAction();
         }
 
-        this.lblLevel.string = "LV:" + this.data.Level.toString();
+        this.data = CCharactersData.instance.GetCharData(this.eCharId, this.nLevel);
+        this.lblLevel.string = "LV:" + this.nLevel.toString();
+        const reforge = this.node.getChildByName('Refoge')?.getComponent(Button);
+        if (reforge) reforge.interactable = false;
 
-        this.charRole.ResumeFromStone();
-        this.charRole.playEffect();
+        this.charRole?.ResumeFromStone();
+        this.charRole?.playEffect();
 
         this.node.dispatchEvent(new CustomEvent(UniEvent.on_refresh_charInfo, true, { charID: this.eCharId, data: this.data }));
 

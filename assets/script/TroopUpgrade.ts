@@ -8,6 +8,7 @@ import { CCharactersData } from './CharacatersData';
 import { CCharacter } from './character/character';
 import { getI18nText } from './i18nLan';
 import { ITroop_Upgrades, Troop_UpgradesData } from './config/Troop_Upgrades';
+import { SkullTroopConfig } from './config/SkullTroopConfig';
 import { CBarrackRoom } from './room/BarrackRoom';
 import { Label } from 'cc';
 
@@ -121,7 +122,8 @@ export class CTroopUpgrade extends Component {
             })
 
 
-            let oriLvInfo: ITroop_Upgrades = Troop_UpgradesData[this.nSrcTroopId];
+            const oriLvInfo: ITroop_Upgrades = Troop_UpgradesData[this.nSrcTroopId]
+                || SkullTroopConfig.Troop_Upgrades[this.nSrcTroopId];
             this.lblSrcLv.string = level.toString();
             this.lblSrcHP.string = oriLvInfo.HP.toString();
             this.lblSrcATK.string = oriLvInfo.Attack.toString();
@@ -142,7 +144,8 @@ export class CTroopUpgrade extends Component {
                     this.troopTar.playStand();
                 })
 
-                let lvupInfo: ITroop_Upgrades = Troop_UpgradesData[this.nTarTroopId];
+                const lvupInfo: ITroop_Upgrades = Troop_UpgradesData[this.nTarTroopId]
+                    || SkullTroopConfig.Troop_Upgrades[this.nTarTroopId];
 
                 this.nCostCoin = lvupInfo.Cost_Gold;
                 this.nCostCrystal = lvupInfo.Cost_Gem;

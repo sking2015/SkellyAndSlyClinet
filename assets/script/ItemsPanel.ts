@@ -87,8 +87,8 @@ export class CItemsPanel extends Component {
         this.selectedId = item?.id ?? null;
         this.showItem.loadItem(item);
         this.showItem.node.active = !!item;
-        this.itemName.string = item ? (item.feedCfg?.item_name || String(item.id)) : '';
-        this.itemDesc.string = item ? (item.feedCfg?.desc || '') : '暂无道具';
+        this.itemName.string = item ? (item.config?.item_name || String(item.id)) : '';
+        this.itemDesc.string = item ? (item.config?.desc || '') : '暂无道具';
         this.slots.forEach((slot, id) => {
             // Tint the slot background without changing the item's icon.
             const background = slot.node.getChildByName('BG')?.getComponent(Sprite);

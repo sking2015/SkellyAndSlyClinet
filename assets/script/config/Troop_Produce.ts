@@ -14,112 +14,76 @@ export interface ITroop_Produce {
 }
 
 export const Troop_ProduceData: Record<string | number, ITroop_Produce> = {
-    910: {
-        "UnitID": 910,
-        "Name": "Soldier",
+    901: {
+        "UnitID": 901,
+        "Name": "重装近战卫兵",
         "UnitClass": "Melee",
         "Cost_Gold": 50,
         "Cost_Metal": 150,
         "TrainTime": 0,
-        "Base_HP": 450,
+        "Base_HP": 180,
+        "Base_Attack": 25,
+        "Base_Defense": 25,
+        "Description": "Heavy armored frontline guard. Absorbs incoming damage."
+    },
+    902: {
+        "UnitID": 902,
+        "Name": "长矛中距卫兵",
+        "UnitClass": "Melee",
+        "Cost_Gold": 80,
+        "Cost_Metal": 120,
+        "TrainTime": 0,
+        "Base_HP": 150,
         "Base_Attack": 30,
-        "Base_Defense": 60,
-        "Description": "Heavy armored frontline unit. Excels at absorbing damage."
+        "Base_Defense": 18,
+        "Description": "Mid-range spear guard. Thrusts across the line."
     },
-    911: {
-        "UnitID": 911,
-        "Name": "Soldier",
-        "UnitClass": "Melee",
-        "Cost_Gold": 100,
-        "Cost_Metal": 300,
-        "TrainTime": 0,
-        "Base_HP": 1000,
-        "Base_Attack": 60,
-        "Base_Defense": 120,
-        "Description": "Heavy armored frontline unit. Excels at absorbing damage."
-    },
-    912: {
-        "UnitID": 912,
-        "Name": "Soldier",
-        "UnitClass": "Melee",
-        "Cost_Gold": 200,
-        "Cost_Metal": 500,
-        "TrainTime": 0,
-        "Base_HP": 2000,
-        "Base_Attack": 100,
-        "Base_Defense": 200,
-        "Description": "Heavy armored frontline unit. Excels at absorbing damage."
-    },
-    920: {
-        "UnitID": 920,
-        "Name": "Archer",
+    903: {
+        "UnitID": 903,
+        "Name": "猎手弓箭手",
         "UnitClass": "Far",
         "Cost_Gold": 100,
         "Cost_Metal": 60,
         "TrainTime": 0,
-        "Base_HP": 200,
-        "Base_Attack": 55,
-        "Base_Defense": 20,
-        "Description": "Fast ranged attacker. Fragile but deadly from a distance."
+        "Base_HP": 120,
+        "Base_Attack": 35,
+        "Base_Defense": 12,
+        "Description": "Ranged physical archer. Focuses backline targets."
     },
-    921: {
-        "UnitID": 921,
-        "Name": "Archer",
-        "UnitClass": "Far",
+    904: {
+        "UnitID": 904,
+        "Name": "随军牧师",
+        "UnitClass": "Magic",
+        "Cost_Gold": 150,
+        "Cost_Metal": 40,
+        "TrainTime": 0,
+        "Base_HP": 130,
+        "Base_Attack": 15,
+        "Base_Defense": 15,
+        "Description": "Support priest guard. Aids allies with recovery."
+    },
+    905: {
+        "UnitID": 905,
+        "Name": "秘术法师",
+        "UnitClass": "Magic",
         "Cost_Gold": 200,
-        "Cost_Metal": 120,
+        "Cost_Metal": 30,
         "TrainTime": 0,
-        "Base_HP": 400,
-        "Base_Attack": 100,
-        "Base_Defense": 40,
-        "Description": "Fast ranged attacker. Fragile but deadly from a distance."
-    },
-    922: {
-        "UnitID": 922,
-        "Name": "Archer",
-        "UnitClass": "Far",
-        "Cost_Gold": 300,
-        "Cost_Metal": 200,
-        "TrainTime": 0,
-        "Base_HP": 600,
-        "Base_Attack": 200,
-        "Base_Defense": 60,
-        "Description": "Fast ranged attacker. Fragile but deadly from a distance."
-    },
-    930: {
-        "UnitID": 930,
-        "Name": "Mage",
-        "UnitClass": "Magic",
-        "Cost_Gold": 250,
-        "Cost_Metal": 20,
-        "TrainTime": 0,
-        "Base_HP": 150,
-        "Base_Attack": 95,
+        "Base_HP": 115,
+        "Base_Attack": 12,
         "Base_Defense": 10,
-        "Description": "Powerful spellcaster. High burst damage, very low defense."
+        "Description": "Ranged arcane mage guard. Deals magic damage."
     },
-    931: {
-        "UnitID": 931,
-        "Name": "Mage",
-        "UnitClass": "Magic",
-        "Cost_Gold": 500,
-        "Cost_Metal": 50,
+    906: {
+        "UnitID": 906,
+        "Name": "神射手弓箭手",
+        "UnitClass": "Far",
+        "Cost_Gold": 120,
+        "Cost_Metal": 80,
         "TrainTime": 0,
-        "Base_HP": 300,
-        "Base_Attack": 200,
-        "Base_Defense": 20,
-        "Description": "Powerful spellcaster. High burst damage, very low defense."
-    },
-    932: {
-        "UnitID": 932,
-        "Name": "Mage",
-        "UnitClass": "Magic",
-        "Cost_Gold": 800,
-        "Cost_Metal": 100,
-        "TrainTime": 0,
-        "Base_HP": 500,
-        "Base_Attack": 400,
-        "Base_Defense": 30,
-        "Description": "Powerful spellcaster. High burst damage, very low defense."
+        "Base_HP": 125,
+        "Base_Attack": 40,
+        "Base_Defense": 14,
+        "Description": "Rapid-fire ranged archer guard. High attack speed."
     }
 };

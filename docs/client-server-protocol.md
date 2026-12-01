@@ -21,7 +21,7 @@
 
 实现补充（2026-11-04，后端 Agent 请同时参阅）：state-sync 的 result 需要返回 `encounters: Array<{ encounter_id: string; team_id: number; room_index: number; available_at: number }>`，用于客户端取得服务器认可的普通小入侵，available_at 为 Unix 毫秒。没有到期遭遇时返回空数组。battle-start 返回的敌方实例 config_id 使用实际运行时角色 ID（英雄表 ID 加 1000），己方士兵使用当前等级对应的角色 ID。此补充不涉及大入侵。
 
-本次客户端配置版本固定为 `2026-11-04.1`（GameConfig.CONFIG_VERSION）；后端使用对应配置并返回相同 config_version，变更数值配置时双方一起升级此值。客户端拒绝加载不匹配的配置版本。
+当前客户端配置版本为 `2026-11-30.1`（GameConfig.CONFIG_VERSION）。服务端返回匹配的 config_version，双端配置变更时同步更新此值。
 
 当前界面还存在未招募领主的“重铸/招募”（0→1）入口。原稿 monster-level-up 仅允许已招募对象，无法覆盖该入口；补充 `POST /api/monster`、action=`monster-recruit`、data=`{ monster_id }`，服务器验证未招募和配置招募条件/费用，成功置为等级 1，返回 `{ monster_id, old_level: 0, new_level: 1, cost }`。不得把升级接口当成任意解锁入口。
 
@@ -42,7 +42,7 @@
 | /api/room | room-deploy-troops | 调整驻军 | 新增 |
 | /api/troop | troop-train | 批量训练并入账 | 新增 |
 | /api/troop | troop-level-up | 部队升级 | 新增 |
-| /api/monster | monster-level-up | 已招募领主升级 | 新增 |
+| /api/monster | monster-use-exp | 已招募领主与 Skelly 使用经验道具 | 新增 |
 | /api/monster | monster-recruit | 未招募领主招募（补充） | 新增 |
 | /api/feed | feed-submit | 喂养并自动连续突变 | 新增 |
 | /api/battle | battle-start | 建立战斗与参战快照 | 新增 |
@@ -120,7 +120,7 @@ interface PlayerState {
     storage: number; production_updated_at: number; // Unix 毫秒
     overseer_id: number; guard_id: number;
     soldier_num: number; archer_num: number; mage_num: number }>;
-  monsters: Array<{ monster_id: number; level: number }>; // level > 0 表示已招募
+  monsters: Array<{ monster_id: number; level: number; exp: number }>; // exp 是当前等级已累积的经验
   troops: {
     soldier: TroopState; archer: TroopState; mage: TroopState;
   };
@@ -195,7 +195,7 @@ data：`{ room_index, troop_type: 1|2|3, count: number }`，count 为正整数�
 ### 5.7 升级
 
 - troop-level-up：data `{ troop_type: 1|2|3 }`，校验上限、前置和费用，升一级；result `{ troop_type, old_level, new_level, cost }`。
-- monster-level-up：data `{ monster_id }`，仅允许已招募领主，校验配置费用和上限；result `{ monster_id, old_level, new_level, cost }`。
+- monster-use-exp 提交 `{ monster_id, item_id, count }`。服务端使用 `ItemExpCfg` 和 `Lord_Level_Config` 结算已招募领主及当前形态的 Skelly。普通领主上限为 50，Skelly 的上限为 `10 × (突变阶段 + 1)`，最高 50。允许一次跨多级，到达上限时只扣所需的最少件数，并丢弃最后一件的溢出经验。返回 `{ monster_id, old_level, new_level, exp, exp_gained, consumed_count, level_cap }`。
 
 升级不得修改正在进行的战斗初始快照。首期对参战单位的升级/部署/任职变更统一返回 UNIT_BUSY，战斗结束再操作。
 
@@ -203,11 +203,11 @@ data：`{ room_index, troop_type: 1|2|3, count: number }`，count 为正整数�
 
 data：`{ item_id: number, count: 1 }`，与当前每次喂养一个道具一致。
 
-服务器验证道具及完整突变配置，事务内扣除一个道具，按 ItemFeedCfg 随机属性变化、累计四类指数及突变点，并循环完成可触发的所有阶段；不接收客户端随机属性、突变类型、模型 ID。配置缺失时全部失败，不扣道具。无独立领取、突变选择或动画完成确认请求。
+服务器验证喂养道具及突变配置，在同一事务内扣除一个道具、累计四类指数及突变点，并按顺序完成可触发的阶段。配置缺失时整笔回滚。
 
-与当前 FeedData.ts 保持一致：各属性从配置基础值的 50%～150% 区间等概率抽整数，负值保持减益方向；最小值 1、上限按当前阶段。四类指数最高值比次高值至少大 20 时选择该类型，否则混沌。每次突变消耗上一阶段所需点数，保留剩余点数和累计指数，按新阶段上限应用奖励，可连续突变。具体数值来自共享配置，不在后端自行重新定义。
+四类指数最高值比次高值至少大 20 时选择该类型，否则选择混沌。每次突变消耗上一阶段所需点数，保留累计指数、剩余突变点、角色等级及当前经验。角色属性由当前形态在 Monsters 中的基础值加每级成长值乘以角色等级计算。
 
-result：`{ item_id, consumed_count: 1, feed_attribute_changes: Attributes, mutations: Array<{ from_level, to_level, mutation_type, model_id, attribute_changes: Attributes }> }`，变化字段允许负数/0，mutations 按触发顺序。state.feed 是全部结算后的最终状态；客户端按 result 播放属性变化、连续变身，最终覆盖 state，退出表现不回滚已提交结果。
+结果包含 `{ item_id, consumed_count: 1, feed_attribute_changes: Attributes, mutations: Array<{ from_level, to_level, mutation_type, model_id, attribute_changes: Attributes }> }`。普通喂养的 `feed_attribute_changes` 均为 0，`mutations` 按触发顺序给出换形带来的属性变化。客户端用结果播放换形，并用最新状态快照刷新面板。
 
 魔王形态同步补充（2026-11-05）：`state.feed.model_id` 是当前魔王角色 ID 的权威来源，客户端每次加载登录、状态同步或操作返回的完整快照时，将其同步至 `nCurDemonKingCharId`。新玩家由服务器初始化为 `100`（SkellyBase），魔王无需招募即可选择、部署；突变时服务器更新此字段，并负责同步已部署魔王的房间任职 ID。客户端加载快照时保留服务器的房间任职结果，不自行迁移。喂养属性变化使用 result，最终属性、四类指数、剩余突变能量与道具数量使用 state；动画期间的能量由服务器剩余能量加本次各突变阶段的消耗还原，不使用本地道具加成计算结果。
 

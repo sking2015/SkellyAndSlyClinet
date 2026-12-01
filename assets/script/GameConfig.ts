@@ -2,7 +2,7 @@
  * 游戏配置常量
  */
 export class GameConfig {
-    public static readonly CONFIG_VERSION = '2026-11-04.1';
+    public static readonly CONFIG_VERSION = '2026-11-30.1';
     // 服务器配置
     public static readonly SERVER_HOST: string = '127.0.0.1';
     public static readonly SERVER_PORT: number = 8080;

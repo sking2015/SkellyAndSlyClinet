@@ -1,4 +1,5 @@
 import { IItemFeedCfg, ItemFeedCfgData } from './config/ItemFeedCfg';
+import { IItemExpCfg, ItemExpCfgData } from './config/ItemExpCfg';
 import { DropConfigData } from './config/DropConfig';
 
 export type LootResourceType = 'Coin' | 'Food' | 'Soul';
@@ -10,17 +11,24 @@ export interface CResourceDrop {
 
 export type CLootDrop = CItem | CResourceDrop;
 
+export function currentItemId(id: number): number {
+    return id === 8001 ? 1901 : id === 8002 ? 1902 : id;
+}
 
 export class CItem {
     public id: number = 0;
     private num: number = 0;
 
-    // public get config(): IItemsConfig {
-    //     return ItemsConfigData[this.id];
-    // }
-
     public get feedCfg(): IItemFeedCfg {
-        return ItemFeedCfgData[this.id];
+        return ItemFeedCfgData[currentItemId(this.id)];
+    }
+
+    public get expCfg(): IItemExpCfg {
+        return ItemExpCfgData[this.id];
+    }
+
+    public get config(): IItemFeedCfg | IItemExpCfg {
+        return this.feedCfg || this.expCfg;
     }
 
     public get itemNum(): number {
@@ -44,12 +52,12 @@ export class CItemManager {
         if (!content || content === 'undefined' || content === 'null' || content === '0') return [];
         return content.split(',').map(entry => {
             const pair = entry.split(':').map(Number);
+            const item = new CItem();
+            item.id = currentItemId(pair[0]);
             if (pair.length !== 2 || !pair.every(value => Number.isSafeInteger(value) && value > 0)
-                || !ItemFeedCfgData[pair[0]]?.icon_spr) {
+                || !item.config?.icon_spr) {
                 throw new Error(`掉落内容无效: ${dropId}, ${entry}`);
             }
-            const item = new CItem();
-            item.id = pair[0];
             item.itemNum = pair[1];
             return item;
         });

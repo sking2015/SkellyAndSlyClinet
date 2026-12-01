@@ -97,10 +97,10 @@ export const ItemFeedCfgData: Record<string | number, IItemFeedCfg> = {
         "mut_points": 10,
         "desc": "basic domination"
     },
-    8001: {
-        "item_id": 8001,
+    1901: {
+        "item_id": 1901,
         "item_name": "Robust Bone",
-        "icon_spr": "8001",
+        "icon_spr": "1901",
         "add_hp": 0,
         "add_mp": 0,
         "add_atk": 15,
@@ -116,10 +116,10 @@ export const ItemFeedCfgData: Record<string | number, IItemFeedCfg> = {
         "mut_points": 5,
         "desc": "free adjust"
     },
-    8002: {
-        "item_id": 8002,
+    1902: {
+        "item_id": 1902,
         "item_name": "Occult Egg",
-        "icon_spr": "8002",
+        "icon_spr": "1902",
         "add_hp": 50,
         "add_mp": 50,
         "add_atk": 50,

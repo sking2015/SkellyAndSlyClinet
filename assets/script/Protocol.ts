@@ -27,7 +27,7 @@ export interface BattleState {
 export interface PlayerState {
     player_level: number; config_version: string; resources: IResources;
     rooms: Array<IRoom & { production_updated_at: number }>;
-    monsters: Array<{ monster_id: number; level: number }>;
+    monsters: Array<{ monster_id: number; level: number; exp: number }>;
     troops: Record<'soldier'|'archer'|'mage', { level: number; capacity: number; available: number }>;
     items: Array<{ item_id: number; count: number }>;
     feed: { model_id: number; mutation_level: number; mutation_type: number; mutation_points: number;
@@ -49,6 +49,10 @@ export interface FeedResult {
     feed_attribute_changes: Attributes;
     mutations: Array<{ from_level: number; to_level: number; mutation_type: number;
         model_id: number; attribute_changes: Attributes }>;
+}
+export interface TrainingResult {
+    monster_id: number; old_level: number; new_level: number; exp: number;
+    exp_gained: number; consumed_count: number; level_cap: number;
 }
 export function newRequestId(): string {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {

@@ -13,7 +13,7 @@ export interface IDropConfig {
 export const DropConfigData: Record<string | number, IDropConfig> = {
     1: {
         "ID": 1,
-        "DropContent": "1001:1",
+        "DropContent": "1001:1,2001:1",
         "Coin": 100,
         "Food": 200,
         "Soul": 1,
@@ -22,7 +22,7 @@ export const DropConfigData: Record<string | number, IDropConfig> = {
     },
     2: {
         "ID": 2,
-        "DropContent": "1001:2",
+        "DropContent": "1001:2,2002:1",
         "Coin": 100,
         "Food": 200,
         "Soul": 2,
@@ -31,7 +31,7 @@ export const DropConfigData: Record<string | number, IDropConfig> = {
     },
     3: {
         "ID": 3,
-        "DropContent": "1001:3",
+        "DropContent": "1001:3,2003:1",
         "Coin": 100,
         "Food": 200,
         "Soul": 2,
@@ -40,7 +40,7 @@ export const DropConfigData: Record<string | number, IDropConfig> = {
     },
     4: {
         "ID": 4,
-        "DropContent": "1001:5",
+        "DropContent": "1001:5,2004:1",
         "Coin": 100,
         "Food": 200,
         "Soul": 1,
@@ -49,7 +49,7 @@ export const DropConfigData: Record<string | number, IDropConfig> = {
     },
     5: {
         "ID": 5,
-        "DropContent": "1002:1",
+        "DropContent": "1002:1,2005:1",
         "Coin": 100,
         "Food": 200,
         "Soul": 1,
@@ -121,7 +121,7 @@ export const DropConfigData: Record<string | number, IDropConfig> = {
     },
     13: {
         "ID": 13,
-        "DropContent": "8001:1",
+        "DropContent": "1901:1",
         "Coin": 100,
         "Food": 200,
         "Soul": 1,
@@ -130,20 +130,20 @@ export const DropConfigData: Record<string | number, IDropConfig> = {
     },
     14: {
         "ID": 14,
-        "DropContent": "8001:2,1001:2,1002:1",
+        "DropContent": "1901:2,1001:2,1002:1",
         "Coin": 500,
         "Food": 500,
         "Soul": 10,
-        "Visual": "chest_01",
+        "Visual": "undefined",
         "Remark": "测试掉落"
     },
     15: {
         "ID": 15,
-        "DropContent": "8001:3,1001:5,1002:5",
+        "DropContent": "1901:3,1001:5,1002:5",
         "Coin": 500,
         "Food": 500,
         "Soul": 10,
-        "Visual": "chest_01",
+        "Visual": "undefined",
         "Remark": "测试掉落"
     }
 };

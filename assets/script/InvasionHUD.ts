@@ -3,6 +3,7 @@ import { _decorator, Component, Node, Label, ProgressBar, Button, Sprite, Sprite
 import { CMajorInvasionManager } from './MajorInvasionManager';
 import { invasionState } from './InvasionState';
 import { CItem, CItemManager, CLootDrop } from './Item';
+import { DropConfigData } from './config/DropConfig';
 import { CustomEvent, UniEvent } from './common/CustomEvent';
 import type { LootSettlement } from './Protocol';
 const { ccclass, property } = _decorator;
@@ -64,7 +65,7 @@ export class CInvasionHUD extends Component {
             if (!isValid(overlay, true)) return;
             const drops: CLootDrop[] = loot ? loot.items.map(value => {
                 const item = new CItem(); item.id = value.item_id; item.itemNum = value.count; return item;
-            }) : CItemManager.getDrops(dropId);
+            }) : CItemManager.getDrops(DropConfigData[dropId] ? dropId : 0);
             if (loot) for (const resourceType of ['Coin', 'Food', 'Soul'] as const) {
                 const amount = loot.resources[resourceType.toLowerCase()];
                 if (amount > 0) drops.push({ resourceType, amount });

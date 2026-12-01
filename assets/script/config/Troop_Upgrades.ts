@@ -12,94 +12,64 @@ export interface ITroop_Upgrades {
 }
 
 export const Troop_UpgradesData: Record<string | number, ITroop_Upgrades> = {
-    910: {
-        "BaseUnitID": 910,
-        "Level": 1,
-        "Cost_Gold": 0,
-        "Cost_Gem": 0,
-        "HP": 450,
-        "Attack": 30,
-        "Defense": 60,
-        "SpriteName": "skullSoldier"
-    },
-    911: {
-        "BaseUnitID": 911,
-        "Level": 2,
-        "Cost_Gold": 10000,
-        "Cost_Gem": 1000,
-        "HP": 600,
-        "Attack": 40,
-        "Defense": 80,
-        "SpriteName": "skullSoldier2"
-    },
-    912: {
-        "BaseUnitID": 912,
+    901: {
+        "BaseUnitID": 901,
         "Level": 3,
         "Cost_Gold": 25000,
         "Cost_Gem": 3000,
-        "HP": 800,
-        "Attack": 55,
-        "Defense": 110,
-        "SpriteName": "skullSoldier3"
+        "HP": 2630,
+        "Attack": 270,
+        "Defense": 270,
+        "SpriteName": "skullSoldier_Lv50"
     },
-    920: {
-        "BaseUnitID": 920,
-        "Level": 1,
-        "Cost_Gold": 0,
-        "Cost_Gem": 0,
-        "HP": 200,
-        "Attack": 55,
-        "Defense": 20,
-        "SpriteName": "skullArcher"
+    902: {
+        "BaseUnitID": 902,
+        "Level": 3,
+        "Cost_Gold": 28000,
+        "Cost_Gem": 3500,
+        "HP": 2110,
+        "Attack": 324,
+        "Defense": 214,
+        "SpriteName": "skullSoldier2_Lv50"
     },
-    921: {
-        "BaseUnitID": 921,
-        "Level": 2,
-        "Cost_Gold": 12000,
-        "Cost_Gem": 1500,
-        "HP": 280,
-        "Attack": 80,
-        "Defense": 30,
-        "SpriteName": "skullArcher2"
-    },
-    922: {
-        "BaseUnitID": 922,
+    903: {
+        "BaseUnitID": 903,
         "Level": 3,
         "Cost_Gold": 30000,
         "Cost_Gem": 4000,
-        "HP": 400,
-        "Attack": 115,
-        "Defense": 45,
-        "SpriteName": "skullArcher3"
+        "HP": 1688,
+        "Attack": 378,
+        "Defense": 110,
+        "SpriteName": "skullArcher_Lv50"
     },
-    930: {
-        "BaseUnitID": 930,
-        "Level": 1,
-        "Cost_Gold": 0,
-        "Cost_Gem": 0,
-        "HP": 150,
-        "Attack": 95,
-        "Defense": 10,
-        "SpriteName": "skullMage"
+    904: {
+        "BaseUnitID": 904,
+        "Level": 3,
+        "Cost_Gold": 35000,
+        "Cost_Gem": 4500,
+        "HP": 1845,
+        "Attack": 162,
+        "Defense": 162,
+        "SpriteName": "skullMage_Lv50"
     },
-    931: {
-        "BaseUnitID": 931,
-        "Level": 2,
-        "Cost_Gold": 20000,
-        "Cost_Gem": 2500,
-        "HP": 220,
-        "Attack": 140,
-        "Defense": 15,
-        "SpriteName": "skullMage2"
-    },
-    932: {
-        "BaseUnitID": 932,
+    905: {
+        "BaseUnitID": 905,
         "Level": 3,
         "Cost_Gold": 50000,
         "Cost_Gem": 6000,
-        "HP": 320,
-        "Attack": 210,
-        "Defense": 25,
-        "SpriteName": "skullMage3"
+        "HP": 1585,
+        "Attack": 110,
+        "Defense": 108,
+        "SpriteName": "skullMage2_Lv50"
+    },
+    906: {
+        "BaseUnitID": 906,
+        "Level": 3,
+        "Cost_Gold": 32000,
+        "Cost_Gem": 4200,
+        "HP": 1791,
+        "Attack": 432,
+        "Defense": 161,
+        "SpriteName": "skullArcher2_Lv50"
     }
 };

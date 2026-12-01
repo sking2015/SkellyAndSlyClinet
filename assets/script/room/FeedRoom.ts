@@ -113,7 +113,7 @@ export class CFeedRoom extends CBaseRoom {
     refreshExpand() {
         this.refreshFeedData();
         if (!this.slots.length) return;
-        this.items = Array.from(CGlobalData.instance.mgrItem.mapItems.values());
+        this.items = Array.from(CGlobalData.instance.mgrItem.mapItems.values()).filter(item => !!item.feedCfg);
         this.firstIndex = Math.max(0, Math.min(this.firstIndex, this.items.length - this.slots.length));
         if (!this.selectedItem) this.selectedId = this.items[0]?.id ?? null;
         this.refreshItems();
@@ -412,8 +412,7 @@ export class CFeedRoom extends CBaseRoom {
         }
         if (version !== this.feedVersion || !isValid(this, true)) return;
         if (invasionState.locked) { this.feeding = false; return; }
-        const changes = data.feed(item);
-        if (!changes) {
+        if (!data.feed(item)) {
             this.feeding = false;
             this.node.dispatchEvent(new CustomEvent(UniEvent.on_pop_tips, true, { tips: '喂养配置缺失，无法喂养' }));
             return;
@@ -421,7 +420,7 @@ export class CFeedRoom extends CBaseRoom {
         invasionState.addAction();
         this.refreshItems();
         this.refreshFeedData(true);
-        this.showFeedChanges(changes);
+        this.clearFeedChanges();
         this.advanceMutation();
     }
 
@@ -523,23 +522,11 @@ export class CFeedRoom extends CBaseRoom {
 
     private refreshItemEffects() {
         const config = this.selectedItem?.feedCfg;
-        // 按固定属性顺序显示，零值不占用效果标签。
-        const attributes = ['hp', 'mp', 'atk', 'def', 'int', 'mdf', 'spd', 'lca'] as const;
-        const allPositive = config && attributes.every(attribute => config[`add_${attribute}`] > 0);
-        const effects = allPositive ? [{ name: 'ALL', value: 1 }] : config ? attributes
-            .map(attribute => ({ name: attribute.toUpperCase(), value: config[`add_${attribute}`] }))
-            .filter(effect => effect.value > 0 || effect.value < 0) : [];
-
-        if (effects.length > 5) {
-            console.warn(`FeedRoom: item ${this.selectedId} has ${effects.length} attribute effects; only the first 5 are displayed.`);
-        }
         this.effectLabels.forEach((label, index) => {
             if (!label) return;
-            const effect = effects[index];
-            label.node.active = !!effect;
-            label.string = effect ? `${effect.value > 0 ? '+' : '-'}${effect.name}` : '';
-            if (effect) label.color = effect.value > 0
-                ? new Color(0, 255, 0, 255) : new Color(255, 0, 0, 255);
+            label.node.active = !!config && index === 0;
+            label.string = config && index === 0 ? `+${config.mut_points} MUT` : '';
+            label.color = new Color(0, 255, 0, 255);
         });
     }
 

@@ -15,6 +15,7 @@ import { CMonsterDetailPanel } from './MonsterDetailPanel';
 import { CCharactersManager } from './CharacaterMannager';
 import { CTroopUpgrade } from './TroopUpgrade';
 import { CItemsPanel } from './ItemsPanel';
+import { CTrainPanel } from './TrainPanel';
 import { UIItem } from './UIItem';
 import { CItemManager } from './Item';
 import { CResManager } from './ResManager';
@@ -170,6 +171,10 @@ export class main extends Component {
         return this.node.getChildByPath('PopPanelLayer/ItemsPanel').getComponent(CItemsPanel);
     }
 
+    private get trainPanel(): CTrainPanel {
+        return this.node.getChildByPath('PopPanelLayer/TrainPanel').getComponent(CTrainPanel);
+    }
+
     @property({ type: Node, tooltip: "tips节点" })
     nodeTips: Node = null;
 
@@ -304,6 +309,10 @@ export class main extends Component {
     onOpenItemsPanel() {
         setNodeVisibleWithFade(this.nodeMask, true);
         this.comItemsPanel.Show(true);
+    }
+
+    onOpenTrainPanel() {
+        this.trainPanel.open();
     }
 
     onPopTroopUpgradePanel(event: CustomEvent) {

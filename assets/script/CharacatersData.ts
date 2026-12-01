@@ -43,28 +43,14 @@ export class CCharData {
 
     //添加技能
     addSkillbyCfg(skillInfo: string) {
-        //计算已经解锁的技能
-        const skills: number[] = skillInfo.split(",").map(Number);
-        let skillLevel: number = 0;
-
-        if (this.Level >= skills[1]) {
-            skillLevel = 1;
-        }
-
-        this.skills.set(skills[0], skillLevel);
+        const [id, level = 1] = String(skillInfo).split(",").map(Number);
+        if (Number.isSafeInteger(id) && id > 0) this.skills.set(id, Number(this.Level >= level));
     }
 
     //添加能力
     addAbilitybyCfg(sInfo: string) {
-        //计算已经解锁的技能
-        const abilityInfo: number[] = sInfo.split(",").map(Number);
-        let abilityLevel: number = 0;
-
-        if (this.Level >= abilityInfo[1]) {
-            abilityLevel = 1;
-        }
-
-        this.ability.set(abilityInfo[0], abilityLevel);
+        const [id, level = 1] = String(sInfo).split(",").map(Number);
+        if (Number.isSafeInteger(id) && id > 0) this.ability.set(id, Number(this.Level >= level));
     }
 
     //根据等级计算角色数据
@@ -96,6 +82,8 @@ export class CCharData {
         this.properties.set(eProperty.eProSPD, this.SPD);
         this.properties.set(eProperty.eProLCA, this.LCA);
 
+        this.skills.clear();
+        this.ability.clear();
         this.addSkillbyCfg(data.Skill1);
         this.addSkillbyCfg(data.Skill2);
         this.addSkillbyCfg(data.Skill3);

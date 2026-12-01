@@ -16,6 +16,8 @@ import { CSkillFactory } from '../skills/gskillFactroy';
 import { IHeros, HerosData } from '../config/Heros';
 import { IMonsters, MonstersData } from '../config/Monsters';
 import { CGlobalData } from '../GlobalData';
+import { SkillsCfgData } from '../config/SkillsCfg';
+import { CCharactersData } from '../CharacatersData';
 
 
 
@@ -439,7 +441,7 @@ export class CBattleRole extends COverseer {
             throw new Error(`Missing ${isHero ? 'hero' : 'monster'} config for character ${this.eCharId}`);
         }
 
-        // 先生成全部技能，配置错误时不覆盖现有角色数据。
+        // 新配置缺失的技能保留为空，由已有的普攻维持战斗。
         const skills: CSkillBase[] = [];
         for (const value of [cfg.Skill1, cfg.Skill2, cfg.Skill3]) {
             const text = String(value ?? '').trim();
@@ -448,7 +450,16 @@ export class CBattleRole extends COverseer {
             if (!Number.isInteger(id) || id <= 0) {
                 throw new Error(`Invalid skill ID "${text}" for character ${this.eCharId}`);
             }
-            skills.push(CSkillFactory.CreateSkill(this, id));
+            if (SkillsCfgData[id]) skills.push(CSkillFactory.CreateSkill(this, id));
+        }
+        if (!skills.length || (cfg.Prefab === 'Dragon' && skills.every(skill => skill.config.IsUltimate))) {
+            const prefab = cfg.Prefab.toLowerCase();
+            const basicSkill = prefab.startsWith('skullarcher') ? 1006
+                : prefab.startsWith('skullmage') || prefab === 'lich' ? 1004
+                : prefab.includes('archer') ? 1005
+                : prefab.includes('mega') ? 1003
+                : prefab.includes('priest') ? 1002 : 1001;
+            skills.unshift(CSkillFactory.CreateSkill(this, basicSkill));
         }
 
         this.config = cfg;
@@ -477,26 +488,24 @@ export class CBattleRole extends COverseer {
         this.maxSkillRange = 0;
     }
 
-    // 喂养属性是魔王的最终属性，与服务器战斗快照一致，不叠加模板基础值。
     // 仅在创建或新一轮入侵开始前调用，避免战斗中同步数据造成回血。
     refreshFeedAttributes() {
-        const feed = CGlobalData.instance.dataFeed;
-        if (!feed || this.eCharId !== feed.model_id) return;
-        this.setMaxHP(feed.HP);
-        this.setHP(feed.HP);
-        this.setMaxMP(feed.MP);
-        this.setMP(feed.MP);
-        this.ATK = feed.ATK;
-        this.DEF = feed.DEF;
-        this.INT = feed.INT;
-        this.MDF = feed.MDF;
-        this.SPD = feed.SPD;
-        this.LCA = feed.LCA;
-        console.log('[Skelly战斗属性] ' + JSON.stringify({
-            character_id: this.eCharId, room_index: this.room?.index, source: 'dataFeed',
-            HP: this._HP, MaxHP: this._MaxHP, MP: this._MP, ATK: this.ATK,
-            DEF: this.DEF, INT: this.INT, MDF: this.MDF, SPD: this.SPD, LCA: this.LCA,
-        }));
+        const global = CGlobalData.instance;
+        const data = this.eCharId === global.dataFeed?.model_id ? global.dataFeed
+            : this.eCharId > 0 && this.eCharId < eCCharacterID.eciDemonMax
+                ? CCharactersData.instance.GetCharData(this.eCharId, global.getMonsterLevel(this.eCharId))
+                : null;
+        if (!data) return;
+        this.setMaxHP(data.HP);
+        this.setHP(data.HP);
+        this.setMaxMP(data.MP);
+        this.setMP(data.MP);
+        this.ATK = data.ATK;
+        this.DEF = data.DEF;
+        this.INT = data.INT;
+        this.MDF = data.MDF;
+        this.SPD = data.SPD;
+        this.LCA = data.LCA;
     }
 
     playFlash(cb: Function) {
