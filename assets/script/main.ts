@@ -221,6 +221,7 @@ export class main extends Component {
         this.node.on(UniEvent.on_open_chars_list, this.onPopCharsListPanel, this);
         this.node.on(UniEvent.on_room_configuration_locked, this.onRoomConfigurationLocked, this);
         this.node.on(UniEvent.on_open_troop_upgrade, this.onPopTroopUpgradePanel, this);
+        this.node.on(UniEvent.on_troop_upgrade, this.onTroopUpgrade, this);
 
     }
 
@@ -245,6 +246,7 @@ export class main extends Component {
         this.node.off(UniEvent.on_open_chars_list, this.onPopCharsListPanel, this);
         this.node.off(UniEvent.on_room_configuration_locked, this.onRoomConfigurationLocked, this);
         this.node.off(UniEvent.on_open_troop_upgrade, this.onPopTroopUpgradePanel, this);
+        this.node.off(UniEvent.on_troop_upgrade, this.onTroopUpgrade, this);
     }
 
     private onResume = () => {
@@ -303,7 +305,7 @@ export class main extends Component {
     }
 
     onTroopUpgrade() {
-
+        this.roomList.refreshTroopDeployments();
     }
 
     onOpenItemsPanel() {

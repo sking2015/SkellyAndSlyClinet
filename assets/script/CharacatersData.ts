@@ -2,6 +2,22 @@ import { Prefab } from 'cc';
 import { eCCharacterID, eProperty } from './BaseDef';
 import { IMonsters, MonstersData } from './config/Monsters';
 import { IHeros, HerosData } from './config/Heros';
+import { Troop_ProduceData } from './config/Troop_Produce';
+
+export function getMonsterCombatConfig(id: number): IMonsters {
+    const monster = MonstersData[id];
+    const troop = Troop_ProduceData[id];
+    if (!monster || !troop) return monster;
+
+    // Each troop tier has its final values in the production table.
+    return {
+        ...monster,
+        HP: troop.Base_HP, HPup: 0,
+        ATK: troop.Base_Attack, ATKup: 0,
+        DEF: troop.Base_Defense, DEFup: 0,
+    };
+}
+
 export class CCharData {
     ID: number = 0;
     Name: string = "";
@@ -55,7 +71,7 @@ export class CCharData {
 
     //根据等级计算角色数据
     calculateData() {
-        const data: IMonsters = MonstersData[this.ID];
+        const data = getMonsterCombatConfig(this.ID);
         const lv: number = this.Level;
 
         this.Name = data.Name;

@@ -7,8 +7,8 @@ import { CResManager } from './ResManager';
 import { CCharactersData } from './CharacatersData';
 import { CCharacter } from './character/character';
 import { getI18nText } from './i18nLan';
-import { ITroop_Upgrades, Troop_UpgradesData } from './config/Troop_Upgrades';
-import { SkullTroopConfig } from './config/SkullTroopConfig';
+import { Troop_ProduceData } from './config/Troop_Produce';
+import { Troop_UpgradesData } from './config/Troop_Upgrades';
 import { CBarrackRoom } from './room/BarrackRoom';
 import { Label } from 'cc';
 
@@ -122,12 +122,11 @@ export class CTroopUpgrade extends Component {
             })
 
 
-            const oriLvInfo: ITroop_Upgrades = Troop_UpgradesData[this.nSrcTroopId]
-                || SkullTroopConfig.Troop_Upgrades[this.nSrcTroopId];
+            const currentStats = Troop_ProduceData[this.nSrcTroopId];
             this.lblSrcLv.string = level.toString();
-            this.lblSrcHP.string = oriLvInfo.HP.toString();
-            this.lblSrcATK.string = oriLvInfo.Attack.toString();
-            this.lblSrcDEF.string = oriLvInfo.Defense.toString();
+            this.lblSrcHP.string = currentStats.Base_HP.toString();
+            this.lblSrcATK.string = currentStats.Base_Attack.toString();
+            this.lblSrcDEF.string = currentStats.Base_Defense.toString();
 
 
             //只有等级未满，才有升级数据
@@ -144,8 +143,8 @@ export class CTroopUpgrade extends Component {
                     this.troopTar.playStand();
                 })
 
-                const lvupInfo: ITroop_Upgrades = Troop_UpgradesData[this.nTarTroopId]
-                    || SkullTroopConfig.Troop_Upgrades[this.nTarTroopId];
+                const lvupInfo = Troop_UpgradesData[this.nTarTroopId];
+                const nextStats = Troop_ProduceData[this.nTarTroopId];
 
                 this.nCostCoin = lvupInfo.Cost_Gold;
                 this.nCostCrystal = lvupInfo.Cost_Gem;
@@ -155,9 +154,9 @@ export class CTroopUpgrade extends Component {
 
 
                 this.lblTarLv.string = (level + 1).toString();
-                this.lblTarHP.string = lvupInfo.HP.toString();
-                this.lblTarATK.string = lvupInfo.Attack.toString();
-                this.lblTarDEF.string = lvupInfo.Defense.toString();
+                this.lblTarHP.string = nextStats.Base_HP.toString();
+                this.lblTarATK.string = nextStats.Base_Attack.toString();
+                this.lblTarDEF.string = nextStats.Base_Defense.toString();
             } else {
 
                 this.lblCostCoin.string = MAX_LV_Placeholder;

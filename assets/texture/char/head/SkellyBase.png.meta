@@ -11,7 +11,7 @@
     "6c48a": {
       "importer": "texture",
       "uuid": "7ac5bd31-fb69-4de0-b29d-ef171a1ceb9c@6c48a",
-      "displayName": "SkellyBase",
+      "displayName": "skellyBase",
       "id": "6c48a",
       "name": "texture",
       "userData": {
@@ -35,7 +35,7 @@
     "f9941": {
       "importer": "sprite-frame",
       "uuid": "7ac5bd31-fb69-4de0-b29d-ef171a1ceb9c@f9941",
-      "displayName": "SkellyBase",
+      "displayName": "skellyBase",
       "id": "f9941",
       "name": "spriteFrame",
       "userData": {

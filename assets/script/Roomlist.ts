@@ -83,6 +83,14 @@ export class Roomlist extends Component {
         }
     }
 
+    refreshTroopDeployments() {
+        for (const room of this.rooms) {
+            if (room instanceof CBattleRoom && room.roomLevel > 0 && !room.isConfigurationLocked) {
+                room.refreshExpand();
+            }
+        }
+    }
+
     isRoomConfigurationLocked(roomIndex: number): boolean {
         const room = this.rooms[roomIndex];
         return room instanceof CBattleRoom && room.isConfigurationLocked;

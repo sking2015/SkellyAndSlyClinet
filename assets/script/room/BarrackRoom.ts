@@ -12,7 +12,6 @@ import { CCharacter } from '../character/character';
 import { Label } from 'cc';
 import { CGlobalData } from '../GlobalData';
 import { Troop_ProduceData } from "../config/Troop_Produce"
-import { SkullTroopConfig } from "../config/SkullTroopConfig";
 
 
 const { ccclass, property } = _decorator;
@@ -88,7 +87,7 @@ export class CBarrackRoom extends CBaseRoom {
     }
 
     refreshCost() {
-        const troopData = Troop_ProduceData[this.nCurTroopId] || SkullTroopConfig.Troop_Produce[this.nCurTroopId];
+        const troopData = Troop_ProduceData[this.nCurTroopId];
         console.log("troopData", troopData);
 
         let nTotalCoin = troopData.Cost_Gold * this.trainingTroopCount;
@@ -116,7 +115,7 @@ export class CBarrackRoom extends CBaseRoom {
 
         this.refreshCost();
 
-        const troopData = Troop_ProduceData[this.nCurTroopId] || SkullTroopConfig.Troop_Produce[this.nCurTroopId];
+        const troopData = Troop_ProduceData[this.nCurTroopId];
         console.log("troopData", troopData);
 
         this.lblTroopLv.string = level.toString();
@@ -155,6 +154,7 @@ export class CBarrackRoom extends CBaseRoom {
     }
 
     onClickTroopUpgradeBtn() {
+        if (this.bProducingTroop || this.submitting) return;
         console.log("onClickTroopUpgradeBtn");
         this.node.dispatchEvent(new CustomEvent(UniEvent.on_open_troop_upgrade, true, { ett: this.eCurTroopType, comBR: this }));
     }
@@ -176,6 +176,22 @@ export class CBarrackRoom extends CBaseRoom {
                 if (!(await gameStateMgr.operation('troop-train', { room_index: this.index,
                     troop_type: this.eCurTroopType, count: this.trainingTroopCount })).ok) return;
             } finally { this.submitting = false; }
+        } else {
+            const data = CGlobalData.instance;
+            const troop = Troop_ProduceData[this.nCurTroopId];
+            const coin = troop.Cost_Gold * this.trainingTroopCount;
+            const metal = troop.Cost_Metal * this.trainingTroopCount;
+            if (this.trainingTroopCount > this.getTrainingSpace()) {
+                this.node.dispatchEvent(new CustomEvent(UniEvent.on_pop_tips, true, { tips: '容量不足' }));
+                return;
+            }
+            if (data.nCoin < coin || data.nMetal < metal) {
+                this.node.dispatchEvent(new CustomEvent(UniEvent.on_pop_tips, true, { tips: '资源不足' }));
+                return;
+            }
+            data.nCoin -= coin;
+            data.nMetal -= metal;
+            this.node.dispatchEvent(new CustomEvent(UniEvent.on_resource_change, true));
         }
         console.log("onClickProduceBtn");
         this.bProducingTroop = true;
@@ -259,29 +275,30 @@ export class CBarrackRoom extends CBaseRoom {
         return this.trainingTroopCount.toString() + "/" + nCapacity.toString();
     }
 
-    onClickProduceAddBtn() {
-        console.log("onClickProduceAddBtn");
-        let nCanTrainingCount = 0;
+    private getTrainingSpace(): number {
+        const data = CGlobalData.instance;
         switch (this.eCurTroopType) {
             case eTroopType.ettSoldier:
-                nCanTrainingCount = CGlobalData.instance.getSoldierCanTrainNum();
-                break;
+                return data.getSoldierCanTrainNum();
             case eTroopType.ettArcher:
-                nCanTrainingCount = CGlobalData.instance.getArcherCanTrainNum();
-                break;
+                return data.getArcherCanTrainNum();
             case eTroopType.ettMage:
-                nCanTrainingCount = CGlobalData.instance.getMageCanTrainNum();
-                break;
+                return data.getMageCanTrainNum();
+            default:
+                return 0;
         }
+    }
 
-        if (this.trainingTroopCount < nCanTrainingCount) {
+    onClickProduceAddBtn() {
+        if (this.bProducingTroop || this.submitting) return;
+        if (this.trainingTroopCount < this.getTrainingSpace()) {
             this.trainingTroopCount++;
             this.refreshTrainingTroopCount();
         }
     }
 
     onClickProduceReduceBtn() {
-        console.log("onClickProduceReduceBtn");
+        if (this.bProducingTroop || this.submitting) return;
         if (this.trainingTroopCount > 0) {
             this.trainingTroopCount--;
             this.refreshTrainingTroopCount();

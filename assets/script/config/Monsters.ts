@@ -49,7 +49,7 @@ export const MonstersData: Record<string | number, IMonsters> = {
     1: {
         "ID": 1,
         "Name": "Tauren",
-        "Head": "Tauren",
+        "Head": "tauren",
         "Portrait": "Port_L001",
         "Prefab": "Tauren",
         "HP": 900,
@@ -93,7 +93,7 @@ export const MonstersData: Record<string | number, IMonsters> = {
     2: {
         "ID": 2,
         "Name": "skullleader",
-        "Head": "SkellyBase",
+        "Head": "skellyBase",
         "Portrait": "SkellyBase",
         "Prefab": "SkellyBase",
         "HP": 750,
@@ -137,7 +137,7 @@ export const MonstersData: Record<string | number, IMonsters> = {
     3: {
         "ID": 3,
         "Name": "Medusa",
-        "Head": "Lich",
+        "Head": "lich",
         "Portrait": "Lich",
         "Prefab": "Lich",
         "HP": 600,
@@ -181,7 +181,7 @@ export const MonstersData: Record<string | number, IMonsters> = {
     4: {
         "ID": 4,
         "Name": "Zues",
-        "Head": "Eyetyrant",
+        "Head": "tyrant",
         "Portrait": "Eyetyrant",
         "Prefab": "Eyetyrant",
         "HP": 550,
@@ -225,7 +225,7 @@ export const MonstersData: Record<string | number, IMonsters> = {
     5: {
         "ID": 5,
         "Name": "Hellhound",
-        "Head": "Tauren",
+        "Head": "tauren",
         "Portrait": "Tauren",
         "Prefab": "Tauren",
         "HP": 700,
@@ -269,7 +269,7 @@ export const MonstersData: Record<string | number, IMonsters> = {
     6: {
         "ID": 6,
         "Name": "VampireLord",
-        "Head": "Lich",
+        "Head": "lich",
         "Portrait": "Lich",
         "Prefab": "Lich",
         "HP": 800,
@@ -313,7 +313,7 @@ export const MonstersData: Record<string | number, IMonsters> = {
     7: {
         "ID": 7,
         "Name": "Mummy",
-        "Head": "Orc",
+        "Head": "orc",
         "Portrait": "Orc",
         "Prefab": "Orc",
         "HP": 720,
@@ -357,7 +357,7 @@ export const MonstersData: Record<string | number, IMonsters> = {
     8: {
         "ID": 8,
         "Name": "Dragon",
-        "Head": "Dragon",
+        "Head": "dragon",
         "Portrait": "Dragon",
         "Prefab": "Dragon",
         "HP": 1050,
@@ -401,7 +401,7 @@ export const MonstersData: Record<string | number, IMonsters> = {
     9: {
         "ID": 9,
         "Name": "Phoenix",
-        "Head": "Tauren",
+        "Head": "tauren",
         "Portrait": "Tauren",
         "Prefab": "Tauren",
         "HP": 680,
@@ -445,7 +445,7 @@ export const MonstersData: Record<string | number, IMonsters> = {
     10: {
         "ID": 10,
         "Name": "Qilin",
-        "Head": "Lich",
+        "Head": "lich",
         "Portrait": "Lich",
         "Prefab": "Lich",
         "HP": 850,
@@ -489,7 +489,7 @@ export const MonstersData: Record<string | number, IMonsters> = {
     100: {
         "ID": 100,
         "Name": "SkellyBase",
-        "Head": "SkellyBase",
+        "Head": "skellyBase",
         "Portrait": "SkellyBase",
         "Prefab": "SkellyBase",
         "HP": 500,
@@ -533,7 +533,7 @@ export const MonstersData: Record<string | number, IMonsters> = {
     101: {
         "ID": 101,
         "Name": "SkellyMut1",
-        "Head": "SkellyBase",
+        "Head": "skellyBase",
         "Portrait": "SkellyBase",
         "Prefab": "Eyetyrant",
         "HP": 600,
@@ -577,7 +577,7 @@ export const MonstersData: Record<string | number, IMonsters> = {
     201: {
         "ID": 201,
         "Name": "SkellyMut2",
-        "Head": "SkellyBase",
+        "Head": "skellyBase",
         "Portrait": "SkellyBase",
         "Prefab": "Lich",
         "HP": 1000,
@@ -621,7 +621,7 @@ export const MonstersData: Record<string | number, IMonsters> = {
     301: {
         "ID": 301,
         "Name": "SkellyMut3",
-        "Head": "SkellyBase",
+        "Head": "skellyBase",
         "Portrait": "SkellyBase",
         "Prefab": "Orc",
         "HP": 800,
@@ -665,7 +665,7 @@ export const MonstersData: Record<string | number, IMonsters> = {
     401: {
         "ID": 401,
         "Name": "SkellyMut4",
-        "Head": "SkellyBase",
+        "Head": "skellyBase",
         "Portrait": "SkellyBase",
         "Prefab": "Tauren",
         "HP": 1500,

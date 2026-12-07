@@ -58,7 +58,7 @@ export const DropConfigData: Record<string | number, IDropConfig> = {
     },
     6: {
         "ID": 6,
-        "DropContent": "1002:2",
+        "DropContent": "1002:2,2001:1",
         "Coin": 100,
         "Food": 200,
         "Soul": 2,

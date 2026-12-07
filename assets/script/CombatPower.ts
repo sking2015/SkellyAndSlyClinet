@@ -1,6 +1,6 @@
 import { eCCharacterID, eSkillActionType, eSkillClass } from './BaseDef';
 import { HerosData } from './config/Heros';
-import { MonstersData } from './config/Monsters';
+import { getMonsterCombatConfig } from './CharacatersData';
 import { SkillsCfgData } from './config/SkillsCfg';
 
 /**
@@ -12,7 +12,7 @@ import { SkillsCfgData } from './config/SkillsCfg';
 export function getCharacterCombatPower(id: eCCharacterID): number {
     if (id === eCCharacterID.eciNone) return 0;
     const isHero = id > eCCharacterID.eciHerosStart;
-    const cfg = isHero ? HerosData[id - eCCharacterID.eciHerosStart] : MonstersData[id];
+    const cfg = isHero ? HerosData[id - eCCharacterID.eciHerosStart] : getMonsterCombatConfig(id);
     if (!cfg) return 0;
 
     let outputPerSecond = 0;

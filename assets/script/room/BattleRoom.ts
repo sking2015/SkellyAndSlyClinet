@@ -9,6 +9,7 @@ import { setNodeVisibleWithFade } from '../common/common';
 import { CTroopInfo } from '../TroopInfo';
 import { CLordInfo } from '../LordInfo';
 import { eCCharacterID, eBattleCamp, eDirction, eRoomType, mapTroop2ID } from '../BaseDef';
+import { Troop_ProduceData } from '../config/Troop_Produce';
 import { CGlobalData } from '../GlobalData';
 import { CCharacter } from '../character/character';
 import { CBattleFormation } from '../BattleFormation';
@@ -149,6 +150,7 @@ export class CBattleRoom extends CBaseRoom {
     }
 
     beginMinorInvasion() {
+        this.refreshExpand();
         this.defensePhase = 'alert';
         ++this.configurationVersion;
         const wasOpen = this.bOpneExpandPanel || this.nodeExpandPanel.active;
@@ -334,10 +336,7 @@ export class CBattleRoom extends CBaseRoom {
     }
 
     private refreshCombatInfo() {
-        //模拟一下血量，后续可以根据兵营里的兵种信息获取真实的血量
-        let nSoldierHp = 200;
-        let nArcherHp = 100;
-        let nMageHp = 100;
+        const { charSoldier, charArcher, charMage } = this.slotIds;
 
         //刷新房间的战力显示
         this.lordInfo.setCharID(this.eGuardId);
@@ -349,14 +348,14 @@ export class CBattleRoom extends CBaseRoom {
 
         // 按编制人数汇总，包含尚未上场的后备，不依赖异步创建的角色节点。
         const combatPower = getCharacterCombatPower(this.eGuardId)
-            + getCharacterCombatPower(eCCharacterID.eciSkullSoldier) * this.nSoldierNum
-            + getCharacterCombatPower(eCCharacterID.eciSkullArcher) * this.nArcherNum
-            + getCharacterCombatPower(eCCharacterID.eciSkullMage) * this.nMageNum;
+            + getCharacterCombatPower(charSoldier) * this.nSoldierNum
+            + getCharacterCombatPower(charArcher) * this.nArcherNum
+            + getCharacterCombatPower(charMage) * this.nMageNum;
         if (this.lblCombatNum) this.lblCombatNum.string = combatPower.toString();
 
-        this.troopInfoSoldier.setHealth(nSoldierHp * this.nSoldierNum);
-        this.troopInfoArcher.setHealth(nArcherHp * this.nArcherNum);
-        this.troopInfoMage.setHealth(nMageHp * this.nMageNum);
+        this.troopInfoSoldier.setHealth((Troop_ProduceData[charSoldier]?.Base_HP ?? 0) * this.nSoldierNum);
+        this.troopInfoArcher.setHealth((Troop_ProduceData[charArcher]?.Base_HP ?? 0) * this.nArcherNum);
+        this.troopInfoMage.setHealth((Troop_ProduceData[charMage]?.Base_HP ?? 0) * this.nMageNum);
     }
 
 

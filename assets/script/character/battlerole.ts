@@ -14,10 +14,10 @@ import { CPopInfo } from '../PopInfo';
 import { CStatuBar } from '../StatuBar';
 import { CSkillFactory } from '../skills/gskillFactroy';
 import { IHeros, HerosData } from '../config/Heros';
-import { IMonsters, MonstersData } from '../config/Monsters';
+import { IMonsters } from '../config/Monsters';
 import { CGlobalData } from '../GlobalData';
 import { SkillsCfgData } from '../config/SkillsCfg';
-import { CCharactersData } from '../CharacatersData';
+import { CCharactersData, getMonsterCombatConfig } from '../CharacatersData';
 
 
 
@@ -436,7 +436,7 @@ export class CBattleRole extends COverseer {
     loadData() {
         const isHero = this.eCharId > eCCharacterID.eciHerosStart;
         const configId = isHero ? this.eCharId - eCCharacterID.eciHerosStart : this.eCharId;
-        const cfg = isHero ? HerosData[configId] : MonstersData[configId];
+        const cfg = isHero ? HerosData[configId] : getMonsterCombatConfig(configId);
         if (!cfg) {
             throw new Error(`Missing ${isHero ? 'hero' : 'monster'} config for character ${this.eCharId}`);
         }

@@ -68,6 +68,8 @@ const { CCharactersManager } = load('CharacaterMannager');
 const { CSkillFactory } = load('skills/gskillFactroy');
 const { HerosData } = load('config/Heros');
 const { MonstersData } = load('config/Monsters');
+const { Troop_ProduceData } = load('config/Troop_Produce');
+const { CCharData } = load('CharacatersData');
 const { SkillsCfgData } = load('config/SkillsCfg');
 const manager = CCharactersManager.instance;
 let actors = [];
@@ -84,9 +86,11 @@ function role(id) {
 for (const [table, offset] of [[MonstersData, 0], [HerosData, 1000]]) {
     for (const cfg of Object.values(table)) {
         const actor = role(cfg.ID + offset);
-        assert.equal(actor.getHP(), cfg.HP);
+        const troop = offset === 0 ? Troop_ProduceData[cfg.ID] : undefined;
+        assert.equal(actor.getHP(), troop?.Base_HP ?? cfg.HP);
         assert.equal(actor.getMP(), cfg.MP);
-        assert.equal(actor.ATK, cfg.ATK);
+        assert.equal(actor.ATK, troop?.Base_Attack ?? cfg.ATK);
+        assert.equal(actor.DEF, troop?.Base_Defense ?? cfg.DEF);
         const ids = [cfg.Skill1, cfg.Skill2, cfg.Skill3].map(Number).filter(id => SkillsCfgData[id]);
         const actual = actor.skills.map(skill => skill.config.ID);
         assert.ok(actual.length && ids.every(id => actual.includes(id)));
@@ -99,6 +103,21 @@ for (const [table, offset] of [[MonstersData, 0], [HerosData, 1000]]) {
         actor.loadData();
         assert.deepEqual(actor.skills.map(skill => skill.config.ID), actual);
     }
+}
+const soldierId = 911;
+const originalTroop = Troop_ProduceData[soldierId];
+const originalMonster = MonstersData[soldierId];
+try {
+    Troop_ProduceData[soldierId] = { ...originalTroop, Base_HP: 2011, Base_Attack: 171, Base_Defense: 91 };
+    MonstersData[soldierId] = { ...originalMonster, HPup: 50, ATKup: 10, DEFup: 5 };
+    const soldier = role(soldierId);
+    assert.deepEqual([soldier.getHP(), soldier.ATK, soldier.DEF], [2011, 171, 91]);
+    assert.equal(soldier.getMP(), originalMonster.MP);
+    const data = new CCharData(soldierId, 2);
+    assert.deepEqual([data.HP, data.ATK, data.DEF], [2011, 171, 91]);
+} finally {
+    Troop_ProduceData[soldierId] = originalTroop;
+    MonstersData[soldierId] = originalMonster;
 }
 feed.model_id = 100;
 const skelly = role(100);
