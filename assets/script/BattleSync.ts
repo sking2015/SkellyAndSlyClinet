@@ -124,6 +124,9 @@ export class BattleSync {
     }
     bind(char: CCharacter, side: 'own'|'enemy', roomIndex: number, slotKey?: number|string) {
         if (!gameStateMgr.online || !this.active || this.bindings.has(char)) return;
+        const major = this.battle.invasion_type === 'Major';
+        if (!major && (roomIndex !== (this.battle.room_index ?? 0)
+            || gameStateMgr.activeBattle?.battle_id !== this.battle.battle_id)) return;
         const slot = side === 'enemy' && slotKey != null
             ? this.battle.enemy_slots?.find(slot => slot.position === slotKey) : null;
         if (side === 'enemy' && slotKey != null && !slot) throw new Error(`No server enemy slot: ${slotKey}`);
@@ -135,13 +138,13 @@ export class BattleSync {
         if (!unit) throw new Error(`No server battle instance for ${side}:${char.eCharId}`);
         this.assigned.add(unit.unit_instance_id);
         this.bindings.set(char, { ...unit });
-        if (this.battle.invasion_type === 'Major') {
-            const role = char as CBattleRole;
-            this.liveCharacters.set(unit.unit_instance_id, role);
-            if (unit.attributes) {
-                role.setMaxHP(unit.attributes.HP); role.setMaxMP(unit.attributes.MP);
-                for (const key of ['ATK', 'DEF', 'INT', 'MDF', 'SPD', 'LCA']) role[key] = unit.attributes[key];
-            }
+        const role = char as CBattleRole;
+        if (major) this.liveCharacters.set(unit.unit_instance_id, role);
+        if (unit.attributes) {
+            role.setMaxHP(unit.attributes.HP); role.setMaxMP(unit.attributes.MP);
+            for (const key of ['ATK', 'DEF', 'INT', 'MDF', 'SPD', 'LCA']) role[key] = unit.attributes[key];
+        }
+        if (major || unit.attributes) {
             if (unit.hp != null) role.setHP(unit.hp);
             if (unit.mp != null) role.setMP(unit.mp);
         }

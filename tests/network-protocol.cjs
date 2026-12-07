@@ -94,7 +94,8 @@ async function main() {
 
     const battleStorage = storage();
     const units = [
-        { unit_instance_id: 's1', config_id: 910, side: 'own', kind: 'soldier', source_room_index: 0, alive: true, life_no: 1 },
+        { unit_instance_id: 's1', config_id: 910, side: 'own', kind: 'soldier', source_room_index: 0, alive: true, life_no: 1,
+            hp: 20, mp: 10, attributes: { HP: 20, MP: 10, ATK: 7, DEF: 6, INT: 5, MDF: 4, SPD: 3, LCA: 2 } },
         { unit_instance_id: 's2', config_id: 910, side: 'own', kind: 'soldier', source_room_index: 0, alive: true, life_no: 1 },
         { unit_instance_id: 'lord', config_id: 1, side: 'own', kind: 'lord', source_room_index: 0, alive: true, life_no: 1 },
         { unit_instance_id: 'healer', config_id: 2, side: 'own', kind: 'lord', source_room_index: 0, alive: true, life_no: 1 },
@@ -120,8 +121,14 @@ async function main() {
     const battleLoad = loader({ './GameStateMgr': { gameStateMgr: fakeMgr } }, { localStorage: battleStorage });
     const sync = battleLoad('BattleSync.ts').BattleSync.instance;
     assert.equal(await sync.start(0, 1), true);
-    const first = { eCharId: 910 }, reserve = { eCharId: 910 }, lord = { eCharId: 1 }, hero = { eCharId: 1001 };
+    const first = { eCharId: 910, setMaxHP(hp) { this.maxHP = hp; }, setMaxMP(mp) { this.maxMP = mp; },
+        setHP(hp) { this.hp = hp; }, setMP(mp) { this.mp = mp; } };
+    const reserve = { eCharId: 910 }, lord = { eCharId: 1 }, hero = { eCharId: 1001 };
+    const otherRoom = { eCharId: 910 };
+    sync.bind(otherRoom, 'own', 1);
+    sync.died(otherRoom);
     sync.bind(first, 'own', 0); sync.bind(reserve, 'own', 0); sync.bind(lord, 'own', 0); sync.bind(hero, 'enemy', 0);
+    assert.deepEqual([first.maxHP, first.maxMP, first.hp, first.mp, first.ATK], [20, 10, 20, 10, 7]);
     const healer = { eCharId: 2 }; sync.bind(healer, 'own', 0);
     let lootCount = 0; sync.onLoot(() => ++lootCount);
     sync.died(first); sync.died(first); sync.died(reserve); sync.died(lord);
@@ -130,6 +137,9 @@ async function main() {
     assert.deepEqual(events.map(e => e.data.seq), [1, 2, 3, 4, 5, 6]);
     assert.equal(events[0].data.unit_instance_id, 's1'); assert.equal(events[1].data.unit_instance_id, 's2');
     assert.equal(events[4].data.life_no, 2); assert.equal(lootCount, 1);
+    fakeMgr.activeBattle = null;
+    sync.bind({ eCharId: 910 }, 'own', 0); // Authority can expire before local battle cleanup.
+    fakeMgr.activeBattle = battle;
     assert.equal(await sync.end(true), false);
     assert.equal(await sync.end(true), true);
     const ends = events.filter(e => e.action === 'battle-end');

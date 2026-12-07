@@ -197,7 +197,7 @@ data：`{ room_index, troop_type: 1|2|3, count: number }`，count 为正整数�
 - troop-level-up：data `{ troop_type: 1|2|3 }`，校验上限、前置和费用，升一级；result `{ troop_type, old_level, new_level, cost }`。
 - monster-use-exp 提交 `{ monster_id, item_id, count }`。服务端使用 `ItemExpCfg` 和 `Lord_Level_Config` 结算已招募领主及当前形态的 Skelly。普通领主上限为 50，Skelly 的上限为 `10 × (突变阶段 + 1)`，最高 50。允许一次跨多级，到达上限时只扣所需的最少件数，并丢弃最后一件的溢出经验。返回 `{ monster_id, old_level, new_level, exp, exp_gained, consumed_count, level_cap }`。
 
-升级不得修改正在进行的战斗初始快照。首期对参战单位的升级/部署/任职变更统一返回 UNIT_BUSY，战斗结束再操作。
+小入侵期间，城堡外房间的配置操作返回 `UNIT_BUSY`。其他房间照常运作，包括喂养、领主使用经验道具和兵种升级。已开打的小入侵继续使用开战时的参战单位和属性。大入侵战斗期间仍使用全局操作锁。
 
 ### 5.8 喂养与自动突变：feed-submit
 

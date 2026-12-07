@@ -1,6 +1,6 @@
 import { gameStateMgr } from '../GameStateMgr';
 import { FeedResult } from '../Protocol';
-import { _decorator, Node, Label, Layout, Sprite, Tween, tween, Vec3, EventTouch, Color, ProgressBar, UIOpacity, Prefab, instantiate, isValid, assetManager, AssetManager, Animation, AnimationClip } from 'cc';
+import { _decorator, Node, Label, Layout, Sprite, Tween, tween, Vec3, EventTouch, Color, ProgressBar, UIOpacity, UITransform, Prefab, instantiate, isValid, assetManager, AssetManager, Animation, AnimationClip } from 'cc';
 import { CBaseRoom } from './BaseRoom';
 import { invasionState } from '../InvasionState';
 import { CGlobalData } from '../GlobalData';
@@ -13,10 +13,19 @@ import { MutStageCfgData } from '../config/MutStageCfg';
 import { MonstersData } from '../config/Monsters';
 import { CCharacter } from '../character/character';
 import { eCharPlace } from '../BaseDef';
-const { ccclass } = _decorator;
+import { FeedAbsorbEffect } from './FeedAbsorbEffect';
+import { ItemConsumeEffect } from '../common/ItemConsumeEffect';
+const { ccclass, property } = _decorator;
 
 @ccclass('CFeedRoom')
 export class CFeedRoom extends CBaseRoom {
+    @property(Prefab)
+    private feedAbsorbEffectPrefab: Prefab = null;
+
+    @property(Prefab)
+    private itemConsumeEffectPrefab: Prefab = null;
+
+    private feedAbsorbEffect: FeedAbsorbEffect = null;
     private slots: UIItem[] = [];
     private items: CItem[] = [];
     private firstIndex = 0;
@@ -44,6 +53,7 @@ export class CFeedRoom extends CBaseRoom {
     private shownModel: number = null;
     private modelPrefabs = new Map<number, Prefab>();
     private modelLoads = new Map<number, Promise<Prefab>>();
+    private feedSubmitting = false;
     private feeding = false;
     private feedVersion = 0;
     private mutationTransition: { progress: number } = null;
@@ -133,7 +143,7 @@ export class CFeedRoom extends CBaseRoom {
             return;
         }
         // 普通面板刷新不打断进行中的数值动画。
-        if ((this.valueTransition || this.feeding) && !animate) return;
+        if ((this.valueTransition || this.feeding || this.feedSubmitting) && !animate) return;
         this.refreshCharacter();
         this.stopValueTransition();
         if (!animate) this.clearCapResets();
@@ -337,6 +347,38 @@ export class CFeedRoom extends CBaseRoom {
         });
     }
 
+    private playFeedAbsorbEffect(): void {
+        const role = this.roleBase;
+        const roomBg = role?.parent?.getComponent(UITransform);
+        if (!role?.activeInHierarchy || !roomBg || !this.feedAbsorbEffectPrefab) return;
+
+        if (!this.feedAbsorbEffect) {
+            const node = instantiate(this.feedAbsorbEffectPrefab);
+            node.parent = roomBg.node;
+            this.feedAbsorbEffect = node.getComponent(FeedAbsorbEffect);
+        }
+        const node = this.feedAbsorbEffect.node;
+        const model = this.character?.node.getChildByName('char')?.getComponent(UITransform);
+        if (model) {
+            const center = new Vec3((0.5 - model.anchorX) * model.width, (0.5 - model.anchorY) * model.height, 0);
+            node.setPosition(roomBg.convertToNodeSpaceAR(model.convertToWorldSpaceAR(center)));
+            const scale = Math.max(0.8, Math.min(1.4, model.height / 110));
+            node.setScale(scale, scale, 1);
+        } else {
+            node.setPosition(role.position.x, role.position.y + 55, role.position.z);
+            node.setScale(1, 1, 1);
+        }
+        this.feedAbsorbEffect.play();
+    }
+
+    private playItemConsumeEffect(itemId: number): void {
+        // The user may have selected another item or moved the list during submission.
+        const index = this.items.findIndex(item => item.id === itemId) - this.firstIndex;
+        const icon = this.slots[index]?.iconNode?.getComponent(UITransform);
+        const layer = this.nodeExpandPanel?.getComponent(UITransform);
+        if (icon && layer) ItemConsumeEffect.playOn(this.itemConsumeEffectPrefab, layer, icon);
+    }
+
     private async onFeed(event: EventTouch) {
         if (invasionState.locked) return;
         event.propagationStopped = true;
@@ -347,40 +389,62 @@ export class CFeedRoom extends CBaseRoom {
             }));
             return;
         }
-        if (this.feeding) return;
-        if (gameStateMgr.online) {
-            this.feeding = true;
-            const version = ++this.feedVersion;
-            const before = Object.assign(new CFeedData(), CGlobalData.instance.dataFeed);
-            try {
-                const reply = await gameStateMgr.operation<FeedResult>('feed-submit', { item_id: item.id, count: 1 });
-                if (!reply.ok || version !== this.feedVersion || !isValid(this, true)) return;
-                const result = reply.result;
-                await Promise.all([CGlobalData.instance.dataFeed.model_id, ...result.mutations.map(m => m.model_id)]
-                    .map(id => this.loadModel(id)));
-                if (version !== this.feedVersion || !isValid(this, true)) return;
-                for (const attribute of FEED_ATTRIBUTES) before[attribute] += result.feed_attribute_changes[attribute];
-                // 从本次服务器快照还原突变前的展示值，不使用本地道具加成。
-                const feed = reply.state.feed;
-                before.mutPoints = feed.mutation_points + result.mutations.reduce((points, mutation) =>
-                    points + MutStageCfgData[mutation.from_level].req_mutation_points, 0);
-                before.nBeastPoint = feed.beast_points;
-                before.nAbyssPoint = feed.abyss_points;
-                before.nLegionPoint = feed.legion_points;
-                before.nFleshPoint = feed.flesh_points;
-                this.presentationFeed = before;
-                this.refreshItems(); this.refreshFeedData(true);
-                this.showFeedChanges(result.feed_attribute_changes);
-                this.playRemoteMutations(result, 0, version);
-            } catch (error) {
-                console.error('[Feed presentation]', error);
-                this.presentationFeed = null; this.feeding = false;
-                this.refreshFeedData();
-            } finally {
-                if (version === this.feedVersion && !this.presentationFeed) this.feeding = false;
-            }
-            return;
+        if (this.feedSubmitting) return;
+        if (this.feeding) {
+            this.finishPendingMutations();
+            this.stopValueTransition();
+            this.refreshFeedData();
         }
+        this.feedSubmitting = true;
+        const version = ++this.feedVersion;
+        try {
+            if (gameStateMgr.online) await this.feedOnline(item, version);
+            else await this.feedOffline(item, version);
+        } finally {
+            if (version === this.feedVersion) {
+                this.feedSubmitting = false;
+                if (!this.feeding) this.refreshFeedData();
+            }
+        }
+    }
+
+    private async feedOnline(item: CItem, version: number): Promise<void> {
+        const before = Object.assign(new CFeedData(), CGlobalData.instance.dataFeed);
+        let accepted = false;
+        try {
+            const reply = await gameStateMgr.operation<FeedResult>('feed-submit', { item_id: item.id, count: 1 });
+            if (!reply.ok || version !== this.feedVersion || !isValid(this, true)) return;
+            accepted = true;
+            const result = reply.result;
+            this.playItemConsumeEffect(item.id);
+            await Promise.all([CGlobalData.instance.dataFeed.model_id, ...result.mutations.map(m => m.model_id)]
+                .map(id => this.loadModel(id)));
+            if (version !== this.feedVersion || !isValid(this, true)) return;
+            for (const attribute of FEED_ATTRIBUTES) before[attribute] += result.feed_attribute_changes[attribute];
+            // 从本次服务器快照还原突变前的展示值，不使用本地道具加成。
+            const feed = reply.state.feed;
+            before.mutPoints = feed.mutation_points + result.mutations.reduce((points, mutation) =>
+                points + MutStageCfgData[mutation.from_level].req_mutation_points, 0);
+            before.nBeastPoint = feed.beast_points;
+            before.nAbyssPoint = feed.abyss_points;
+            before.nLegionPoint = feed.legion_points;
+            before.nFleshPoint = feed.flesh_points;
+            this.feeding = true;
+            this.presentationFeed = before;
+            this.refreshItems();
+            this.refreshFeedData(true);
+            this.showFeedChanges(result.feed_attribute_changes);
+            this.playRemoteMutations(result, 0, version);
+        } catch (error) {
+            if (version !== this.feedVersion || !isValid(this, true)) return;
+            console.error('[Feed presentation]', error);
+            this.presentationFeed = null;
+            this.feeding = false;
+        }
+        if (accepted) this.playFeedAbsorbEffect();
+    }
+
+    private async feedOffline(item: CItem, version: number): Promise<void> {
         const data = CGlobalData.instance.dataFeed;
         // 先验证本次可能跨越的所有阶段并加载形像，失败时不消耗道具。
         const preview = Object.assign(new CFeedData(), data);
@@ -394,8 +458,6 @@ export class CFeedRoom extends CBaseRoom {
         preview.nLegionPoint += config.gene_legion;
         preview.nFleshPoint += config.gene_flesh;
         preview.mutPoints += config.mut_points;
-        this.feeding = true;
-        const version = ++this.feedVersion;
         try {
             const models = new Set<number>([data.model_id]);
             while (preview.canMutate) {
@@ -405,21 +467,22 @@ export class CFeedRoom extends CBaseRoom {
             await Promise.all([...models].map(id => this.loadModel(id)));
         } catch (error) {
             if (version !== this.feedVersion || !isValid(this, true)) return;
-            this.feeding = false;
             console.error('FeedRoom: mutation preparation failed', error);
             this.node.dispatchEvent(new CustomEvent(UniEvent.on_pop_tips, true, { tips: '角色资源或突变配置加载失败，请重试' }));
             return;
         }
         if (version !== this.feedVersion || !isValid(this, true)) return;
-        if (invasionState.locked) { this.feeding = false; return; }
+        if (invasionState.locked) return;
         if (!data.feed(item)) {
-            this.feeding = false;
             this.node.dispatchEvent(new CustomEvent(UniEvent.on_pop_tips, true, { tips: '喂养配置缺失，无法喂养' }));
             return;
         }
+        this.playItemConsumeEffect(item.id);
+        this.feeding = true;
         invasionState.addAction();
         this.refreshItems();
         this.refreshFeedData(true);
+        this.playFeedAbsorbEffect();
         this.clearFeedChanges();
         this.advanceMutation();
     }
@@ -596,16 +659,18 @@ export class CFeedRoom extends CBaseRoom {
     }
 
     protected onDisable() {
+        this.feedAbsorbEffect?.stop();
         this.finishPendingMutations();
         this.stopAnimations();
     }
 
     private finishPendingMutations() {
         ++this.feedVersion;
+        this.feedSubmitting = false;
         if (this.mutationTransition) Tween.stopAllByTarget(this.mutationTransition);
         this.mutationTransition = null;
         this.presentationFeed = null;
-        // 离开场景时保留已支付道具的全部结果，下次进入从 dataFeed 恢复。
+        // 跳过展示动画时，仍结算已消耗道具对应的突变。
         const data = CGlobalData.instance.dataFeed;
         while (!gameStateMgr.online && data.canMutate && CGlobalData.instance.mutateDemonKing()) { /* 每阶段只结算一次 */ }
         this.feeding = false;
