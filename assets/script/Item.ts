@@ -11,6 +11,31 @@ export interface CResourceDrop {
 
 export type CLootDrop = CItem | CResourceDrop;
 
+const ITEM_USE_COOLDOWN_MS = 500;
+
+export class ItemUseCooldowns {
+    private readonly ends = new Map<number, number>();
+
+    get active(): boolean { return this.ends.size > 0; }
+
+    start(id: number, now: number) {
+        this.ends.set(id, now + ITEM_USE_COOLDOWN_MS);
+    }
+
+    progress(id: number, now: number = Date.now()): number {
+        const end = this.ends.get(id) ?? now;
+        return Math.max(0, Math.min(1, (end - now) / ITEM_USE_COOLDOWN_MS));
+    }
+
+    prune(now: number): boolean {
+        const size = this.ends.size;
+        for (const [id, end] of this.ends) {
+            if (end <= now) this.ends.delete(id);
+        }
+        return this.ends.size !== size;
+    }
+}
+
 export function currentItemId(id: number): number {
     return id === 8001 ? 1901 : id === 8002 ? 1902 : id;
 }

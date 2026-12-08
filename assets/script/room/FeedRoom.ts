@@ -4,7 +4,7 @@ import { _decorator, Node, Label, Layout, Sprite, Tween, tween, Vec3, EventTouch
 import { CBaseRoom } from './BaseRoom';
 import { invasionState } from '../InvasionState';
 import { CGlobalData } from '../GlobalData';
-import { CItem } from '../Item';
+import { CItem, ItemUseCooldowns } from '../Item';
 import { UIItem } from '../UIItem';
 import { CFeedData, FEED_ATTRIBUTES, FeedAttribute } from '../FeedData';
 import { CUIProperty } from '../UIProperty';
@@ -16,7 +16,6 @@ import { eCharPlace } from '../BaseDef';
 import { FeedAbsorbEffect } from './FeedAbsorbEffect';
 import { ItemConsumeEffect } from '../common/ItemConsumeEffect';
 const { ccclass, property } = _decorator;
-const FEED_COOLDOWN_MS = 500;
 
 @ccclass('CFeedRoom')
 export class CFeedRoom extends CBaseRoom {
@@ -55,7 +54,7 @@ export class CFeedRoom extends CBaseRoom {
     private modelPrefabs = new Map<number, Prefab>();
     private modelLoads = new Map<number, Promise<Prefab>>();
     private feedSubmitting = false;
-    private feedCooldowns = new Map<number, number>();
+    private readonly feedCooldowns = new ItemUseCooldowns();
     private feeding = false;
     private feedVersion = 0;
     private mutationTransition: { progress: number } = null;
@@ -300,7 +299,7 @@ export class CFeedRoom extends CBaseRoom {
     }
 
     update(deltaTime: number) {
-        if (this.feedCooldowns.size) this.refreshItemCooldowns(Date.now());
+        if (this.feedCooldowns.active) this.refreshItemCooldowns(Date.now());
         const animation = this.characterAnimation;
         const idle = animation?.getState('idle');
         if (!idle || !animation.getState('stand')) return;
@@ -351,27 +350,8 @@ export class CFeedRoom extends CBaseRoom {
     }
 
     private playFeedAbsorbEffect(): void {
-        const role = this.roleBase;
-        const roomBg = role?.parent?.getComponent(UITransform);
-        if (!role?.activeInHierarchy || !roomBg || !this.feedAbsorbEffectPrefab) return;
-
-        if (!this.feedAbsorbEffect) {
-            const node = instantiate(this.feedAbsorbEffectPrefab);
-            node.parent = roomBg.node;
-            this.feedAbsorbEffect = node.getComponent(FeedAbsorbEffect);
-        }
-        const node = this.feedAbsorbEffect.node;
         const model = this.character?.node.getChildByName('char')?.getComponent(UITransform);
-        if (model) {
-            const center = new Vec3((0.5 - model.anchorX) * model.width, (0.5 - model.anchorY) * model.height, 0);
-            node.setPosition(roomBg.convertToNodeSpaceAR(model.convertToWorldSpaceAR(center)));
-            const scale = Math.max(0.8, Math.min(1.4, model.height / 110));
-            node.setScale(scale, scale, 1);
-        } else {
-            node.setPosition(role.position.x, role.position.y + 55, role.position.z);
-            node.setScale(1, 1, 1);
-        }
-        this.feedAbsorbEffect.play();
+        this.feedAbsorbEffect = FeedAbsorbEffect.playOn(this.feedAbsorbEffectPrefab, this.roleBase, model, this.feedAbsorbEffect);
     }
 
     private playItemConsumeEffect(itemId: number): void {
@@ -386,7 +366,7 @@ export class CFeedRoom extends CBaseRoom {
         if (invasionState.locked) return;
         event.propagationStopped = true;
         const item = this.selectedItem;
-        if (this.feedSubmitting || (item && (this.feedCooldowns.get(item.id) ?? 0) > Date.now())) return;
+        if (this.feedSubmitting || (item && this.feedCooldowns.progress(item.id) > 0)) return;
         if (!item || item.itemNum < 1) {
             this.node.dispatchEvent(new CustomEvent(UniEvent.on_pop_tips, true, {
                 tips: item ? '道具数量不足' : '请先选择喂养道具'
@@ -400,7 +380,7 @@ export class CFeedRoom extends CBaseRoom {
         }
         this.feedSubmitting = true;
         const now = Date.now();
-        this.feedCooldowns.set(item.id, now + FEED_COOLDOWN_MS);
+        this.feedCooldowns.start(item.id, now);
         this.refreshItemCooldowns(now);
         const version = ++this.feedVersion;
         try {
@@ -567,13 +547,10 @@ export class CFeedRoom extends CBaseRoom {
     }
 
     private refreshItemCooldowns(now: number) {
-        for (const [id, end] of this.feedCooldowns) {
-            if (end <= now) this.feedCooldowns.delete(id);
-        }
+        this.feedCooldowns.prune(now);
         this.slots.forEach((slot, index) => {
             const item = this.items[this.firstIndex + index];
-            const end = this.feedCooldowns.get(item?.id) ?? now;
-            slot.setCooldownProgress(Math.min(1, (end - now) / FEED_COOLDOWN_MS));
+            slot.setCooldownProgress(item ? this.feedCooldowns.progress(item.id, now) : 0);
         });
     }
 

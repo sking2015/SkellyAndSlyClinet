@@ -1,18 +1,20 @@
 import {
     _decorator, Animation, Button, Color, Component, Graphics, instantiate,
-    isValid, Label, Node, ProgressBar, Sprite, SpriteFrame, UITransform, view,
+    isValid, Label, Node, Prefab, ProgressBar, Sprite, SpriteFrame, UITransform, view,
 } from 'cc';
 import { eCCharacterID, eCharPlace } from './BaseDef';
 import { CCharactersData } from './CharacatersData';
 import { CCharacter } from './character/character';
 import { CustomEvent, UniEvent } from './common/CustomEvent';
+import { ItemConsumeEffect } from './common/ItemConsumeEffect';
 import { gameStateMgr } from './GameStateMgr';
 import { CGlobalData } from './GlobalData';
-import { CItem } from './Item';
+import { CItem, ItemUseCooldowns } from './Item';
 import { MonstersData } from './config/Monsters';
 import { invasionState } from './InvasionState';
 import { TrainingResult } from './Protocol';
 import { CResManager } from './ResManager';
+import { FeedAbsorbEffect } from './room/FeedAbsorbEffect';
 import { previewTraining, trainingLevelCap, trainingLevelCost } from './Training';
 import { UIItem } from './UIItem';
 
@@ -48,6 +50,9 @@ export class CTrainPanel extends Component {
     @property([ProgressBar]) statBars: ProgressBar[] = [];
     @property([Node]) skillLocks: Node[] = [];
     @property([Label]) skillLabels: Label[] = [];
+    @property(Prefab) private itemPrefab: Prefab = null;
+    @property(Prefab) private itemConsumeEffectPrefab: Prefab = null;
+    @property(Prefab) private feedAbsorbEffectPrefab: Prefab = null;
 
     private roster: eCCharacterID[] = [];
     private items: CItem[] = [];
@@ -56,6 +61,21 @@ export class CTrainPanel extends Component {
     private quantity = 1;
     private submitting = false;
     private unsubscribe: () => void;
+    private readonly itemCooldowns = new ItemUseCooldowns();
+    private readonly itemEffects = new Map<number, ItemConsumeEffect>();
+    private absorbEffect: FeedAbsorbEffect = null;
+    private pendingAbsorbFor = eCCharacterID.eciNone;
+
+    protected onLoad() {
+        const maskTemplate = this.itemPrefab?.data.getChildByName('mask');
+        if (!maskTemplate) return;
+        for (const slot of this.itemViews) {
+            if (slot.node.getChildByName('mask')) continue;
+            const mask = instantiate(maskTemplate);
+            mask.layer = slot.node.layer;
+            mask.parent = slot.node;
+        }
+    }
 
     open() {
         this.node.active = true;
@@ -76,6 +96,23 @@ export class CTrainPanel extends Component {
         this.unsubscribe?.();
         view.off('canvas-resize', this.resize, this);
         this.selectionAnimation?.stop();
+        this.absorbEffect?.stop();
+        this.pendingAbsorbFor = eCCharacterID.eciNone;
+        this.itemEffects.clear();
+    }
+
+    update() {
+        if (!this.itemCooldowns.active && !this.itemEffects.size) return;
+        const now = Date.now();
+        const cooldownExpired = this.itemCooldowns.prune(now);
+        for (const [id, effect] of this.itemEffects) {
+            if (!isValid(effect.node, true)) this.itemEffects.delete(id);
+        }
+        if (this.items.some(item => !this.shouldShowItem(item, now))) this.refreshItems(now);
+        else {
+            this.refreshItemCooldowns(now);
+            if (cooldownExpired) this.refreshUseButton(now);
+        }
     }
 
     private resize() {
@@ -89,7 +126,7 @@ export class CTrainPanel extends Component {
         this.content.setScale(scale, scale, 1);
     }
 
-    private refresh() {
+    private refresh(now: number = Date.now()) {
         const data = CGlobalData.instance;
         this.roster = [data.nCurDemonKingCharId];
         data.foreachMonsters(character => {
@@ -125,18 +162,36 @@ export class CTrainPanel extends Component {
             label.color = lock.active ? GOLD : GREEN;
         });
 
-        this.items = Array.from(data.mgrItem.mapItems.values())
-            .filter(item => item.expCfg && item.itemNum > 0).sort((a, b) => a.id - b.id);
+        this.refreshItems(now);
+    }
+
+    private shouldShowItem(item: CItem, now: number): boolean {
+        // Keep the last consumed copy in its slot while the request or its effects are still visible.
+        return item.itemNum > 0 || (this.submitting && item.id === this.selectedItem)
+            || this.itemCooldowns.progress(item.id, now) > 0 || this.itemEffects.has(item.id);
+    }
+
+    private refreshItems(now: number = Date.now()) {
+        this.items = Array.from(CGlobalData.instance.mgrItem.mapItems.values())
+            .filter(item => item.expCfg && this.shouldShowItem(item, now)).sort((a, b) => a.id - b.id);
         if (!this.items.some(item => item.id === this.selectedItem)) {
             this.selectedItem = this.items[0]?.id || 0;
             this.quantity = 1;
         }
         this.itemButtons.forEach((button, i) => {
             const item = this.items[i];
-            button.interactable = !!item && !this.submitting;
+            button.interactable = !!item && item.itemNum > 0 && !this.submitting;
             this.itemViews[i].loadItem(item);
         });
-        this.refreshSelection();
+        this.refreshItemCooldowns(now);
+        this.refreshSelection(now);
+    }
+
+    private refreshItemCooldowns(now: number) {
+        this.itemViews.forEach((slot, i) => {
+            const item = this.items[i];
+            slot.setCooldownProgress(item ? this.itemCooldowns.progress(item.id, now) : 0);
+        });
     }
 
     private shownRole: eCCharacterID = eCCharacterID.eciNone;
@@ -151,6 +206,8 @@ export class CTrainPanel extends Component {
 
     private showRole(id: eCCharacterID) {
         if (this.shownRole === id) return;
+        this.absorbEffect?.stop();
+        this.pendingAbsorbFor = eCCharacterID.eciNone;
         this.shownRole = id;
         const version = ++this.previewVersion;
         for (const child of [...this.role.children]) {
@@ -163,7 +220,10 @@ export class CTrainPanel extends Component {
             const character = model.getComponent(CCharacter);
             character?.SetPlace(eCharPlace.ecpShow);
             model.parent = this.role;
-            if (model.activeInHierarchy) character?.playStand();
+            if (model.activeInHierarchy) {
+                character?.playStand();
+                if (this.pendingAbsorbFor === id) this.playRoleAbsorbEffect(id);
+            }
         }).catch(error => {
             if (isValid(this, true) && this.previewVersion === version) this.shownRole = eCCharacterID.eciNone;
             console.warn('Train character preview failed', id, error);
@@ -183,7 +243,7 @@ export class CTrainPanel extends Component {
         return { id, level, exp, cap, skelly, index, item, limit };
     }
 
-    private refreshSelection() {
+    private refreshSelection(now: number = Date.now()) {
         const { level, exp, cap, skelly, index, item, limit } = this.selection;
         const next = level < cap ? trainingLevelCost(level) : 0;
         this.expBar.fillRange = next > 0 ? Math.min(1, exp / next) : 1;
@@ -205,10 +265,36 @@ export class CTrainPanel extends Component {
         this.itemName.string = item?.expCfg.item_name || 'NO EXP ITEMS';
         this.minus.interactable = !this.submitting && this.quantity > 1;
         this.plus.interactable = !this.submitting && this.quantity < limit;
-        this.use.interactable = !this.submitting && !invasionState.locked && this.quantity > 0;
-        for (const control of [this.minus, this.plus, this.use]) {
+        this.refreshUseButton(now);
+        for (const control of [this.minus, this.plus]) {
             control.node.getComponent(Sprite).grayscale = !control.interactable;
         }
+    }
+
+    private refreshUseButton(now: number) {
+        this.use.interactable = !this.submitting && !invasionState.locked && this.quantity > 0
+            && this.itemCooldowns.progress(this.selectedItem, now) === 0;
+        this.use.node.getComponent(Sprite).grayscale = !this.use.interactable;
+    }
+
+    private playRoleAbsorbEffect(id: eCCharacterID) {
+        if (id !== this.selectedCharacter || !this.role.activeInHierarchy) return;
+        const character = this.role.children[0];
+        if (!character) {
+            this.pendingAbsorbFor = id;
+            return;
+        }
+        this.pendingAbsorbFor = eCCharacterID.eciNone;
+        const model = character.getChildByName('char')?.getComponent(UITransform);
+        this.absorbEffect = FeedAbsorbEffect.playOn(this.feedAbsorbEffectPrefab, this.role, model, this.absorbEffect);
+    }
+
+    private playItemConsumeEffect(id: number) {
+        const index = this.items.findIndex(item => item.id === id);
+        const icon = this.itemViews[index]?.iconNode?.getComponent(UITransform);
+        const layer = this.content.getComponent(UITransform);
+        const effect = ItemConsumeEffect.playOn(this.itemConsumeEffectPrefab, layer, icon);
+        if (effect) this.itemEffects.set(id, effect);
     }
 
     onSelectAvatar(_event: unknown, slot: string) {
@@ -221,7 +307,7 @@ export class CTrainPanel extends Component {
 
     onSelectItem(_event: unknown, slot: string) {
         const item = this.items[Number(slot)];
-        if (!item || this.submitting) return;
+        if (!item || item.itemNum < 1 || this.submitting) return;
         this.selectedItem = item.id;
         this.quantity = 1;
         this.refreshSelection();
@@ -233,14 +319,18 @@ export class CTrainPanel extends Component {
     }
 
     async submit() {
-        const { id, level, exp, cap, item } = this.selection;
-        if (!item || !this.quantity || this.submitting || invasionState.locked) return;
+        const { id, level, exp, cap, item, limit } = this.selection;
+        const now = Date.now();
+        const count = this.quantity;
+        if (!item || count < 1 || count > limit || this.submitting || invasionState.locked
+            || this.itemCooldowns.progress(item.id, now) > 0) return;
         this.submitting = true;
-        this.refresh();
+        this.itemCooldowns.start(item.id, now);
         try {
+            this.refresh(now);
             if (gameStateMgr.online) {
                 const result = await gameStateMgr.operation<TrainingResult>('monster-use-exp',
-                    { monster_id: id, item_id: item.id, count: this.quantity });
+                    { monster_id: id, item_id: item.id, count });
                 if (!result.ok || !isValid(this)) return;
                 if (result.result.new_level > result.result.old_level) {
                     this.node.dispatchEvent(new CustomEvent(UniEvent.on_pop_tips, true,
@@ -248,12 +338,16 @@ export class CTrainPanel extends Component {
                 }
             } else {
                 const data = CGlobalData.instance;
-                const preview = previewTraining(level, exp, cap, item.expCfg.add_exp, this.quantity);
+                const preview = previewTraining(level, exp, cap, item.expCfg.add_exp, count);
                 item.itemNum -= preview.count;
                 data.setMonsterLevel(id, preview.level);
                 data.setMonsterExp(id, preview.exp);
             }
-            if (isValid(this)) this.node.dispatchEvent(new CustomEvent(UniEvent.on_refresh_charInfo, true, { charID: id }));
+            if (isValid(this, true)) {
+                this.playItemConsumeEffect(item.id);
+                this.playRoleAbsorbEffect(id);
+                this.node.dispatchEvent(new CustomEvent(UniEvent.on_refresh_charInfo, true, { charID: id }));
+            }
         } finally {
             if (isValid(this)) {
                 this.submitting = false;

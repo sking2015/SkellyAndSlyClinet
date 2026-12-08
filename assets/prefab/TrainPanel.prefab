@@ -21840,6 +21840,18 @@
   },
   {
     "__type__": "9ea7cujPrRCcLSPiqPJ2XOr",
+    "itemPrefab": {
+      "__uuid__": "745d8a9c-3d63-482d-a709-0c49265dee3a",
+      "__expectedType__": "cc.Prefab"
+    },
+    "itemConsumeEffectPrefab": {
+      "__uuid__": "085e6d4e-ed0b-4fb9-a26c-dd9f0f4c1fb1",
+      "__expectedType__": "cc.Prefab"
+    },
+    "feedAbsorbEffectPrefab": {
+      "__uuid__": "ee826cc2-7369-4066-9707-36cb55200b3d",
+      "__expectedType__": "cc.Prefab"
+    },
     "_name": "",
     "_objFlags": 0,
     "__editorExtras__": {},
