@@ -267,6 +267,7 @@ export class main extends Component {
                 RECOVERED_PENDING: '已恢复上一笔操作，请确认最新数据后再操作',
                 STATE_CONFLICT: '数据已更新，请重新确认操作',
                 INSUFFICIENT_RESOURCE: '资源不足', INSUFFICIENT_ITEM: '道具不足',
+                ITEM_COOLDOWN: '道具冷却中',
                 UNIT_BUSY: '角色或房间正在使用中', CAPACITY_EXCEEDED: '容量不足',
                 MAJOR_BATTLE_LOCKED: '大入侵战斗进行中，请等待结算',
             };

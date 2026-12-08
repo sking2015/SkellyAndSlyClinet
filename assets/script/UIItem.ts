@@ -1,5 +1,5 @@
 import { gameStateMgr } from './GameStateMgr';
-import { _decorator, Animation, Component, EventTouch, Node, Sprite, Label, SpriteFrame, Tween, UITransform, Vec3, assetManager, AssetManager, isValid } from 'cc';
+import { _decorator, Animation, Component, EventTouch, Node, ProgressBar, Sprite, Label, SpriteFrame, Tween, UITransform, Vec3, assetManager, AssetManager, isValid } from 'cc';
 import { CItem } from './Item';
 import type { CLootDrop, LootResourceType } from './Item';
 import { flyResourceToIcon } from './common/common';
@@ -45,6 +45,14 @@ export class UIItem extends Component {
     private collectLayer: Node = null;
     private collectTarget: Node = null;
     private collectStartScale = new Vec3();
+    private cooldownBar: ProgressBar = null;
+
+    setCooldownProgress(progress: number) {
+        this.cooldownBar ??= this.node.getChildByName('mask')?.getComponent(ProgressBar);
+        if (!this.cooldownBar) return;
+        this.cooldownBar.progress = progress;
+        this.cooldownBar.node.active = progress > 0;
+    }
 
     private setSceneMode(inScene: boolean) {
         const background = this.node.getChildByName('BG');

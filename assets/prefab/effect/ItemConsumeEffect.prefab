@@ -168,12 +168,12 @@
     },
     "duration": 0.072,
     "emissionRate": 285,
-    "life": 0.39,
+    "life": 1,
     "lifeVar": 0.055,
     "angle": 90,
     "angleVar": 180,
-    "startSize": 15,
-    "startSizeVar": 6,
+    "startSize": 30,
+    "startSizeVar": 5,
     "endSize": 7,
     "endSizeVar": 3,
     "startSpin": 0,
@@ -223,8 +223,8 @@
     "_startColor": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 173,
-      "b": 62,
+      "g": 255,
+      "b": 255,
       "a": 255
     },
     "_startColorVar": {
@@ -369,12 +369,12 @@
       "a": 255
     },
     "duration": 0.062,
-    "emissionRate": 178,
-    "life": 0.21,
-    "lifeVar": 0.04,
+    "emissionRate": 300,
+    "life": 0.8,
+    "lifeVar": 0.2,
     "angle": 90,
     "angleVar": 180,
-    "startSize": 7,
+    "startSize": 20,
     "startSizeVar": 3,
     "endSize": 2,
     "endSizeVar": 1,
@@ -395,8 +395,8 @@
     "emitterMode": 0,
     "gravity": {
       "__type__": "cc.Vec2",
-      "x": 0,
-      "y": -280
+      "x": 100,
+      "y": -100
     },
     "speed": 246,
     "speedVar": 64,
@@ -425,8 +425,8 @@
     "_startColor": {
       "__type__": "cc.Color",
       "r": 255,
-      "g": 215,
-      "b": 118,
+      "g": 255,
+      "b": 255,
       "a": 252
     },
     "_startColorVar": {
@@ -534,6 +534,7 @@
       "__id__": 0
     },
     "fileId": "0aXwmRKI9N5IINiCeyNWqO",
+    "instance": null,
     "targetOverrides": null
   }
 ]

@@ -16,6 +16,7 @@ import { eCharPlace } from '../BaseDef';
 import { FeedAbsorbEffect } from './FeedAbsorbEffect';
 import { ItemConsumeEffect } from '../common/ItemConsumeEffect';
 const { ccclass, property } = _decorator;
+const FEED_COOLDOWN_MS = 500;
 
 @ccclass('CFeedRoom')
 export class CFeedRoom extends CBaseRoom {
@@ -54,6 +55,7 @@ export class CFeedRoom extends CBaseRoom {
     private modelPrefabs = new Map<number, Prefab>();
     private modelLoads = new Map<number, Promise<Prefab>>();
     private feedSubmitting = false;
+    private feedCooldowns = new Map<number, number>();
     private feeding = false;
     private feedVersion = 0;
     private mutationTransition: { progress: number } = null;
@@ -298,6 +300,7 @@ export class CFeedRoom extends CBaseRoom {
     }
 
     update(deltaTime: number) {
+        if (this.feedCooldowns.size) this.refreshItemCooldowns(Date.now());
         const animation = this.characterAnimation;
         const idle = animation?.getState('idle');
         if (!idle || !animation.getState('stand')) return;
@@ -383,19 +386,22 @@ export class CFeedRoom extends CBaseRoom {
         if (invasionState.locked) return;
         event.propagationStopped = true;
         const item = this.selectedItem;
+        if (this.feedSubmitting || (item && (this.feedCooldowns.get(item.id) ?? 0) > Date.now())) return;
         if (!item || item.itemNum < 1) {
             this.node.dispatchEvent(new CustomEvent(UniEvent.on_pop_tips, true, {
                 tips: item ? '道具数量不足' : '请先选择喂养道具'
             }));
             return;
         }
-        if (this.feedSubmitting) return;
         if (this.feeding) {
             this.finishPendingMutations();
             this.stopValueTransition();
             this.refreshFeedData();
         }
         this.feedSubmitting = true;
+        const now = Date.now();
+        this.feedCooldowns.set(item.id, now + FEED_COOLDOWN_MS);
+        this.refreshItemCooldowns(now);
         const version = ++this.feedVersion;
         try {
             if (gameStateMgr.online) await this.feedOnline(item, version);
@@ -554,9 +560,21 @@ export class CFeedRoom extends CBaseRoom {
     private refreshItems() {
         // 空槽保留位置，清空图标和数量。
         this.slots.forEach((slot, index) => slot.loadItem(this.items[this.firstIndex + index] || null));
+        this.refreshItemCooldowns(Date.now());
         this.refreshSelection();
         this.refreshArrow(this.left, this.firstIndex > 0);
         this.refreshArrow(this.right, this.firstIndex + this.slots.length < this.items.length);
+    }
+
+    private refreshItemCooldowns(now: number) {
+        for (const [id, end] of this.feedCooldowns) {
+            if (end <= now) this.feedCooldowns.delete(id);
+        }
+        this.slots.forEach((slot, index) => {
+            const item = this.items[this.firstIndex + index];
+            const end = this.feedCooldowns.get(item?.id) ?? now;
+            slot.setCooldownProgress(Math.min(1, (end - now) / FEED_COOLDOWN_MS));
+        });
     }
 
     private onSelectItem(event: EventTouch) {
